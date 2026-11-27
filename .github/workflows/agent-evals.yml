@@ -20,13 +20,13 @@ jobs:
       - name: Skip when no API key is configured
         if: env.ANTHROPIC_API_KEY == ''
         run: echo "ANTHROPIC_API_KEY secret not set - agent evals skipped."
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: env.ANTHROPIC_API_KEY != ''
         with: { fetch-depth: 0 }
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         if: env.ANTHROPIC_API_KEY != ''
         with: { global-json-file: global.json }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: env.ANTHROPIC_API_KEY != ''
         with: { node-version: 24 }
       - name: Run eval suite
