@@ -1,0 +1,33 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+coverage*/
+*.db
+*.db-shm
+*.db-wal
+appsettings.Local.json
+
+# Node / Vue
+node_modules/
+client/dist/
+client/coverage/
+*.local
+.vite/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/tasks.json
+!.vscode/settings.json
+
+# Logs
+logs/
+*.log

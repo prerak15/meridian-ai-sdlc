@@ -1,0 +1,1 @@
+date,developer,change_id,size,claude_model,copilot_version,vscode_version,intent_committed_at,spec_committed_at,plan_approved_at,pr_merged_at,first_pass_merge,rework_cycles,plan_matches_diff,repeat_mistakes,guardrail_blocks,first_pass_ci,verifier_mismatches,review_important,review_nits,prompts,human_interventions,escaped_defects,code_quality_1_5,dx_1_5,notes

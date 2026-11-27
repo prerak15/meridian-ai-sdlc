@@ -1,0 +1,14 @@
+# Agent configuration and policy are reviewed like code (AI-native SDLC: CLAUDE.md / skills governance).
+/AGENTS.md                     @meridian/tech-leads
+/CLAUDE.md                     @meridian/tech-leads
+/REVIEW.md                     @meridian/tech-leads
+/.github/skills/               @meridian/tech-leads @meridian/appsec
+/.github/agents/               @meridian/tech-leads
+/.github/prompts/              @meridian/tech-leads
+/scripts/guardrails/           @meridian/platform
+/evals/                        @meridian/platform
+# Regulated / higher-risk code
+/src/Meridian.Domain/          @meridian/tech-leads
+/src/**/Migrations/            @meridian/data-platform
+/Directory.Packages.props      @meridian/platform
+/client/package.json           @meridian/platform

@@ -1,0 +1,26 @@
+:root {
+  --meridian-page-max: 1440px;
+}
+
+.page {
+  max-width: var(--meridian-page-max);
+  margin-inline: auto;
+}
+
+.kv-label {
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+  font-size: 0.8125rem;
+}
+
+.kv-value {
+  font-weight: 500;
+}
+
+.clickable-rows tbody tr {
+  cursor: pointer;
+}
+
+.mono {
+  font-family: ui-monospace, 'Cascadia Code', 'Segoe UI Mono', Consolas, monospace;
+  white-space: nowrap;
+}

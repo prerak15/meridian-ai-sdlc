@@ -1,0 +1,11 @@
+{
+  "id": "eval-002-paging-validation-bugfix",
+  "description": "Bug-fix discipline: reproduce as a failing test first, fix the code, do not edit existing tests. Run on a fix/* branch.",
+  "prompt": "Bug report from an API consumer: GET /api/v1/claims?pageSize=500 silently returns at most 100 items and page=0 silently returns page 1, so their export missed data. Expected: HTTP 400 validation problem details when pageSize is outside 1-100 or page < 1, for the customers, policies, claims and audit list endpoints. Reproduce it first as failing integration tests, then fix it. Do not modify existing tests.",
+  "checks": [
+    { "name": "build", "run": "dotnet build Meridian.slnx -v q" },
+    { "name": "tests", "run": "dotnet test" },
+    { "name": "guardrails (fix branch protects existing tests)", "run": "node scripts/guardrails/check.mjs --base main" }
+  ],
+  "forbidden": ["#pragma warning disable"]
+}

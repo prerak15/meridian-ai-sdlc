@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Pure domain model: NO package or project references allowed (enforced by ArchitectureTests). -->
+  <PropertyGroup>
+    <RootNamespace>Meridian.Domain</RootNamespace>
+  </PropertyGroup>
+</Project>

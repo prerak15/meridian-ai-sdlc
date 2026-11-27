@@ -1,0 +1,48 @@
+name: Agent evals
+
+# Regression-tests the agent configuration (Anthropic AI-native SDLC playbook, Stage 4 "Continuous evals in CI").
+on:
+  pull_request:
+    paths: ['AGENTS.md', 'CLAUDE.md', 'REVIEW.md', '.github/skills/**', '.github/prompts/**', '.github/agents/**', '.github/instructions/**', 'evals/**']
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  evals:
+    runs-on: windows-latest
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - name: Skip when no API key is configured
+        if: env.ANTHROPIC_API_KEY == ''
+        run: echo "ANTHROPIC_API_KEY secret not set - agent evals skipped."
+      - uses: actions/checkout@v4
+        if: env.ANTHROPIC_API_KEY != ''
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-dotnet@v4
+        if: env.ANTHROPIC_API_KEY != ''
+        with: { global-json-file: global.json }
+      - uses: actions/setup-node@v4
+        if: env.ANTHROPIC_API_KEY != ''
+        with: { node-version: 24 }
+      - name: Run eval suite
+        if: env.ANTHROPIC_API_KEY != ''
+        shell: pwsh
+        run: |
+          npm install -g @anthropic-ai/claude-code
+          dotnet tool restore; npm --prefix client ci
+          git branch -f main HEAD
+          $failed = 0
+          foreach ($eval in Get-ChildItem evals/tasks/*.json) {
+            git checkout -q -- . ; git clean -fdq -e client/node_modules
+            $prompt = (Get-Content $eval -Raw | ConvertFrom-Json).prompt
+            claude -p $prompt --allowedTools "Read,Edit,Write,Bash(dotnet *),Bash(npm *),Bash(node *),Bash(git diff*)" --output-format json > "$($eval.BaseName).result.json"
+            node evals/check.mjs $eval.FullName
+            if ($LASTEXITCODE -ne 0) { $failed++ }
+          }
+          "Failed evals: $failed"
+          if ($failed -gt 0) { exit 1 }
