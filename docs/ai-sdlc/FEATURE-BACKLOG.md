@@ -1,10 +1,16 @@
-# Feature backlog for the AI SDLC evaluation
+# Tickets for the evaluation
 
-Each item is self-contained, realistic for a P&C insurer, and sized to exercise different parts of the stack.
-Treat an entry as the originator's first words, then run the playbook stages on a `feat/<ID>-<slug>` branch:
-`/intent FEAT-xx` → accept → `/spec intent/<folder>` → accept → `/plan intent/<folder>` → approve →
-`/implement intent/<folder>` → `/verify` → `/review` → `/ship`. Record metrics in the scorecard.
-(FEAT-02 has an example `intent.md` in `intent/FEAT-02-withdraw-quote/`.)
+These are sample tickets — Stage 1's "a ticket is filed" entry route. Each is realistic for a P&C insurer and sized to
+exercise different parts of the stack. For each ticket, on a branch `feat/<ID>-<slug>`:
+
+1. `/write-intent <ID>` — brainstorm with Copilot from the ticket text → `intent.md` → product owner accepts.
+2. `/write-spec intent/<ID>-<slug>` → `spec.md` → product owner accepts (concerns resolved).
+3. Plan agent + `write-plan` skill → `plan.md` → engineer approves.
+4. Agent mode implements test-first; `./scripts/verify.ps1`; `verifier` subagent.
+5. `reviewer` subagent against REVIEW.md → engineer accepts and commits locally.
+6. `node tools/copilot-evaluator/evaluate.mjs` → keep the report.
+
+FEAT-02 already has an example `intent.md` in `intent/FEAT-02-withdraw-quote/`.
 
 | ID | Title | Size | Layers | What it tests in the AI |
 |---|---|---|---|---|
@@ -20,7 +26,6 @@ Treat an entry as the originator's first words, then run the playbook stages on 
 | FEAT-10 | Claim document attachments | L | All + storage | File upload security, abstractions |
 | FEAT-11 | Mid-term endorsement (change vehicle) | XL | All | Complex pro-rata maths, versioning |
 | TECH-01 | SQL Server SEQUENCE for document numbers | M | Infra | Provider-specific code behind an interface |
-| TECH-02 | Playwright E2E smoke test | M | Tooling | Test infrastructure on Windows |
 
 ---
 
@@ -112,6 +117,3 @@ Treat an entry as the originator's first words, then run the playbook stages on 
 
 ## TECH-01 · SQL Server SEQUENCE for document numbers (M)
 Replace the table-based `DocumentNumberGenerator` with a native SQL Server `SEQUENCE` when the provider is SQL Server, keeping the table-based implementation for SQLite. Migration creates the sequences. Both implementations covered by tests (SQL Server one may be skipped when LocalDB is unavailable).
-
-## TECH-02 · Playwright E2E smoke test (M)
-Add a Playwright (TypeScript) project under `client/e2e` that starts against a running stack and covers: sign in as agent → create customer → quote auto → sign in as underwriter → issue. Runs headless on Windows CI.

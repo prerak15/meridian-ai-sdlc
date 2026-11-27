@@ -1,6 +1,6 @@
 # Intent: <short title>
 ID: <ID> · Author: <name (role)> · Date: <yyyy-mm-dd> · Status: draft
-Source: <idea | ticket link | incident/alert link>
+Source: <idea | ticket id>
 
 ## Problem
 <What is wrong or missing today, for whom, with evidence (numbers, quotes, tickets).>

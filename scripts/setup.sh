@@ -7,5 +7,4 @@ node -e 'process.exit(+process.versions.node.split(".")[0] >= 24 ? 0 : 1)' || { 
 dotnet tool restore
 dotnet restore Meridian.slnx
 npm --prefix client ci
-git config core.hooksPath .githooks
 echo "Setup complete. Next: ./scripts/run.sh"

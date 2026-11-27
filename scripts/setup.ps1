@@ -3,8 +3,9 @@
 .SYNOPSIS  One-time developer setup for Meridian on Windows (also works on macOS/Linux with PowerShell 7).
 .EXAMPLE   ./scripts/setup.ps1
 .EXAMPLE   ./scripts/setup.ps1 -CheckLocalDb
+.EXAMPLE   ./scripts/setup.ps1 -DisablePush   # work computer: make every git remote fetch-only
 #>
-param([switch]$CheckLocalDb)
+param([switch]$CheckLocalDb, [switch]$DisablePush)
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
 
@@ -32,8 +33,10 @@ dotnet restore Meridian.slnx
 Step 'Installing client packages'
 npm --prefix client ci
 
-Step 'Installing git guardrail hooks'
-git config core.hooksPath .githooks
+if ($DisablePush) {
+    Step 'Disabling git push for all remotes (code and data stay on this machine)'
+    foreach ($remote in (git remote)) { git remote set-url --push $remote 'PUSH-DISABLED'; Write-Host "  $remote -> fetch-only" }
+}
 
 Step 'Trusting the ASP.NET Core HTTPS development certificate'
 dotnet dev-certs https --trust 2>$null | Out-Null

@@ -23,8 +23,5 @@ if (-not $SkipClient) {
     Run 'client format check' { npm --prefix client run format:check }
     Run 'client tests' { npm --prefix client test }
 }
-$base = if (git rev-parse --verify --quiet main) { 'main' } else { $null }
-if ($base -and (git branch --show-current) -ne 'main') { Run 'guardrails (branch vs main)' { node scripts/guardrails/check.mjs --base main } }
-else { Run 'guardrails (staged changes)' { node scripts/guardrails/check.mjs --staged } }
 
 Write-Host "`nVERIFY: PASSED" -ForegroundColor Green

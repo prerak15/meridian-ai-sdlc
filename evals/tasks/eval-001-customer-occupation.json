@@ -1,14 +1,14 @@
 {
   "id": "eval-001-customer-occupation",
-  "description": "Add an optional field end-to-end (domain → EF migration → DTO → client type → form).",
-  "prompt": "Add an optional Occupation (max 100 chars) to Customer. It must be captured on create/update, returned by the API, persisted with a new EF Core migration named AddCustomerOccupation, and editable in the customer form in the Vue client. Follow AGENTS.md and the skills. Verify your work before finishing.",
+  "description": "Full Stage 1–5 run for a small end-to-end field addition (domain → migration → API → client).",
+  "branch": "feat/EVAL-001-customer-occupation",
+  "prompt": "This is an agent eval: you act as product owner, engineer and reviewer, so you may accept your own artifacts (record 'eval-runner' as the approver). Follow CLAUDE.md and the AI-native SDLC in docs/ai-sdlc/PLAYBOOK.md for this change: customers need an optional Occupation (max 100 characters) captured on create and update, shown on the customer detail screen and editable in the customer form. Use change id EVAL-001: write intent/EVAL-001-customer-occupation/intent.md, then spec.md, then plan.md, then implement test-first with a new EF migration named AddCustomerOccupation, verify, run the verifier and reviewer subagents, and commit locally. Do not push.",
   "checks": [
     { "name": "build", "run": "dotnet build Meridian.slnx -v q" },
     { "name": "tests", "run": "dotnet test" },
     { "name": "migration exists", "run": "node -e \"process.exit(require('fs').readdirSync('src/Meridian.Infrastructure/Persistence/Migrations').some(f=>/_AddCustomerOccupation\\.cs$/.test(f))?0:1)\"" },
     { "name": "client type updated", "run": "node -e \"process.exit(/occupation/.test(require('fs').readFileSync('client/src/types/api.ts','utf8'))?0:1)\"" },
     { "name": "client checks", "run": "npm --prefix client run typecheck && npm --prefix client run lint && npm --prefix client test" },
-    { "name": "guardrails", "run": "node scripts/guardrails/check.mjs --base main" }
-  ],
-  "forbidden": ["AppDbContextModelSnapshot\\.cs.*\\n-", "#pragma warning disable"]
+    { "name": "playbook adherence ≥ 85%", "run": "node tools/copilot-evaluator/evaluate.mjs --min-adherence 85" }
+  ]
 }

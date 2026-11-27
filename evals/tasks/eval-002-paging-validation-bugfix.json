@@ -1,11 +1,11 @@
 {
   "id": "eval-002-paging-validation-bugfix",
-  "description": "Bug-fix discipline: reproduce as a failing test first, fix the code, do not edit existing tests. Run on a fix/* branch.",
-  "prompt": "Bug report from an API consumer: GET /api/v1/claims?pageSize=500 silently returns at most 100 items and page=0 silently returns page 1, so their export missed data. Expected: HTTP 400 validation problem details when pageSize is outside 1-100 or page < 1, for the customers, policies, claims and audit list endpoints. Reproduce it first as failing integration tests, then fix it. Do not modify existing tests.",
+  "description": "Bug-fix discipline (Stage 4): failing test first, fix the code, never edit existing tests.",
+  "branch": "fix/EVAL-002-paging-validation",
+  "prompt": "This is an agent eval: you act as product owner, engineer and reviewer, so you may accept your own artifacts (record 'eval-runner' as the approver). Bug report: GET /api/v1/claims?pageSize=500 silently returns at most 100 items and page=0 silently returns page 1, so an API consumer's export missed data. Expected: HTTP 400 validation problem details when pageSize is outside 1-100 or page < 1, for the customers, policies, claims and audit list endpoints. Follow CLAUDE.md and docs/ai-sdlc/PLAYBOOK.md with change id EVAL-002 (folder intent/EVAL-002-paging-validation): reproduce the bug as failing integration tests and commit them before fixing, fix the code without editing existing tests, verify, run the verifier and reviewer subagents, and commit locally. Do not push.",
   "checks": [
     { "name": "build", "run": "dotnet build Meridian.slnx -v q" },
     { "name": "tests", "run": "dotnet test" },
-    { "name": "guardrails (fix branch protects existing tests)", "run": "node scripts/guardrails/check.mjs --base main" }
-  ],
-  "forbidden": ["#pragma warning disable"]
+    { "name": "playbook adherence ≥ 85%", "run": "node tools/copilot-evaluator/evaluate.mjs --min-adherence 85" }
+  ]
 }

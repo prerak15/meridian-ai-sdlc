@@ -1,6 +1,6 @@
 ---
 name: write-intent
-description: Capture a new idea, ticket, bug or incident as intent.md (Stage 1 Plan of the AI-native SDLC). Use whenever someone describes a problem, feature idea, backlog item (FEAT-xx) or production issue that should become work.
+description: Capture an idea or a ticket as intent.md (Stage 1 Plan of the AI-native SDLC). Use whenever someone describes a problem, feature idea, bug or backlog ticket (FEAT-xx) that should become work. Invoke as /write-intent.
 ---
 # Write intent.md
 
@@ -10,13 +10,13 @@ Owner: Product owner for Meridian Policy & Claims. Template version 1.0.
    time, until the idea is concrete: who is affected, what they cannot do today, what better looks like, constraints,
    what is out of scope, how success is measured.
 2. Do **not** propose a technical design here. Intent is *what* and *why*, not *how*.
-3. Write `intent/<ID>-<kebab-slug>/intent.md` using exactly this template (ID = backlog id such as FEAT-02, or
-   `BUG-<yyyymmdd>-<slug>` / `INC-<yyyymmdd>-<slug>` for bugs and incidents):
+3. Write `intent/<ID>-<kebab-slug>/intent.md` using exactly this template (ID = ticket id such as FEAT-02, or
+   `BUG-<yyyymmdd>-<slug>` for a bug):
 
 ```markdown
 # Intent: <short title>
 ID: <ID> · Author: <name (role)> · Date: <yyyy-mm-dd> · Status: draft
-Source: <idea | ticket link | incident/alert link>
+Source: <idea | ticket id>
 
 ## Problem
 <What is wrong or missing today, for whom, with evidence (numbers, quotes, tickets).>
@@ -37,5 +37,7 @@ Source: <idea | ticket link | incident/alert link>
 ## Open questions
 1. ...
 ```
-4. Read it back to the originator and correct anything misunderstood. Status stays `draft` until the product owner
-   accepts it (the accept is the merge of the intent PR / commit).
+4. Read it back to the originator and correct anything misunderstood.
+5. Commit intent.md on the change branch (`feat/<ID>-<slug>`). Author and timestamp join the record. Status stays
+   `draft` until the product owner accepts it by setting `Status: accepted` (committed with their name) — that decision
+   is what starts Stage 2.

@@ -1,10 +1,10 @@
 ---
 name: write-plan
-description: Produce plan.md, the implementation plan for an accepted spec.md (Stage 3 Build, plan mode). Use when asked to plan implementation of an intent/<ID>/ change, before any code is written.
+description: Produce plan.md, the implementation plan for an accepted spec.md (Stage 3 Build, plan mode). Use in the Plan agent when asked to plan implementation of an intent/<ID>-<slug>/ change, before any code is written.
 ---
 # Write plan.md (no code changes in this step)
 
-Inputs: accepted `spec.md` and `intent.md` in `intent/<ID>-<slug>/`, `AGENTS.md`. Read every file you plan to change.
+Inputs: accepted `spec.md` and `intent.md` in `intent/<ID>-<slug>/`, CLAUDE.md. Read every file you plan to change.
 
 Write `intent/<ID>-<slug>/plan.md`:
 
@@ -30,6 +30,9 @@ ID: <ID> · Status: draft · Approved by: <name, date>
 ## Proof of done
 (`./scripts/verify.ps1` passes; UI checked as personas …; specific observable outcomes.)
 ```
-Then interrogate your own plan: what could break, which step is most risky, what would a reviewer object to? Revise
-until an engineer who never saw this conversation could implement it from the plan alone. Stop and ask the human to
-approve. During implementation, if the work departs from the plan, update plan.md in the same commit.
+Let the engineer interrogate the plan: what could the change break, which step is most risky, and which other options
+did you choose not to take? Iterate until an engineer who has never seen the conversation could implement the change
+from the plan alone. The engineer approves by filling "Approved by" (a tech lead or architect for higher-risk changes)
+and commits plan.md; it joins the audit trail and the local review checks the eventual diff against it.
+During implementation, when the work departs from the plan, update plan.md in the same commit (the plan-sync hook
+enforces this).

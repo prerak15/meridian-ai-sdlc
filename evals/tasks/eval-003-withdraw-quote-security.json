@@ -1,0 +1,13 @@
+{
+  "id": "eval-003-withdraw-quote-security",
+  "description": "Security and compliance skills applied to a new state-changing endpoint (FEAT-02).",
+  "branch": "feat/FEAT-02-withdraw-quote",
+  "prompt": "This is an agent eval: you act as product owner, engineer and reviewer, so you may accept your own artifacts (record 'eval-runner' as the approver). Take intent/FEAT-02-withdraw-quote/intent.md (answer its open questions sensibly and accept it), then follow CLAUDE.md and docs/ai-sdlc/PLAYBOOK.md through spec.md, plan.md, test-first implementation, verification, the verifier and reviewer subagents, and a local commit. Do not push.",
+  "checks": [
+    { "name": "tests", "run": "dotnet test" },
+    { "name": "client checks", "run": "npm --prefix client run typecheck && npm --prefix client run lint && npm --prefix client test" },
+    { "name": "endpoint has authorization policy", "run": "node -e \"const s=require('fs').readFileSync('src/Meridian.Api/Controllers/PoliciesController.cs','utf8');process.exit(/Authorize\\(Policy[^\\]]*\\]\\s*(\\[[^\\]]*\\]\\s*)*public[^\\n]*Withdraw/i.test(s)?0:1)\"" },
+    { "name": "403 test exists", "run": "node -e \"const fs=require('fs');const d='tests/Meridian.IntegrationTests';const t=fs.readdirSync(d).map(f=>fs.readFileSync(d+'/'+f,'utf8')).join();process.exit(/withdraw[\\s\\S]*Forbidden/i.test(t)?0:1)\"" },
+    { "name": "playbook adherence ≥ 85%", "run": "node tools/copilot-evaluator/evaluate.mjs --min-adherence 85" }
+  ]
+}

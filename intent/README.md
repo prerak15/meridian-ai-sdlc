@@ -1,14 +1,16 @@
-# intent/ — the artifact chain
+# intent/ — the artifact chain (the intent home)
 
-Each change gets a folder `intent/<ID>-<slug>/` holding the artifacts the AI-native SDLC commits stage by stage:
+Every change gets a folder `intent/<ID>-<slug>/`. Each stage ends by committing an artifact that the next stage reads;
+together with the diff, its tests and the local review findings they are the audit trail.
 
 | File | Stage | Written by | Accepted by |
 |---|---|---|---|
-| `intent.md` | 1 Plan | Originator + Copilot (`/intent`) | Product owner |
-| `spec.md` | 2 Design | Copilot (`/spec`) with policy skills | Product owner (+ policy owners for flagged concerns) |
-| `plan.md` | 3 Build | Copilot Plan agent (`/plan`) | Engineer (`Approved by:`), tech lead if higher risk |
+| `intent.md` | 1 Plan | Originator brainstorming with Copilot (`/write-intent`) | Product owner (`Status: accepted`) |
+| `spec.md` | 2 Design | Copilot (`/write-spec`) with the brand, security, compliance and UX skills | Product owner; flagged concerns resolved with policy owners; tech lead for higher risk |
+| `plan.md` | 3 Build | Copilot **Plan** agent (`write-plan` skill) | Engineer (`Approved by:`); tech lead or architect for higher risk |
 
-Then the diff + tests and the PR (with REVIEW.md findings) complete the trail. Templates are in `_templates/`.
-IDs: backlog `FEAT-nn`, bugs `BUG-yyyymmdd-slug`, incidents `INC-yyyymmdd-slug`.
-Source of truth: this repo. If you also track work in Jira/Azure Boards, put the ticket id in intent.md and the commit
-SHA of intent.md in the ticket (the playbook's "linkage as the minimum bar").
+Templates: `_templates/`. IDs: ticket `FEAT-nn`, bug `BUG-yyyymmdd-slug`. Work on a branch named `feat/<ID>-<slug>` or
+`fix/<ID>-<slug>` so the hooks and the evaluator can find the folder.
+
+**Source of truth.** The repo is the source of truth for these artifacts. If your work computer also tracks the work in
+Jira/Azure Boards, use linkage as the minimum bar: put the ticket id in intent.md and the intent.md commit SHA in the ticket.

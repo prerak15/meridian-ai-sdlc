@@ -21,18 +21,5 @@ for (const check of task.checks) {
   }
 }
 
-let diff = ''
-try {
-  diff = execSync('git diff main', { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
-} catch {
-  /* no main branch locally */
-}
-for (const pattern of task.forbidden ?? []) {
-  if (new RegExp(pattern, 'm').test(diff)) {
-    failed++
-    console.log(`FAIL  forbidden pattern in diff: ${pattern}`)
-  }
-}
-
 console.log(`\n${task.id}: ${failed === 0 ? 'PASSED' : `FAILED (${failed})`}`)
 process.exit(failed === 0 ? 0 : 1)

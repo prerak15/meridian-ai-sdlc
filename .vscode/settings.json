@@ -1,12 +1,15 @@
 {
-  // ---- GitHub Copilot: load the repo's AI-SDLC configuration (AGENTS.md, instructions, prompts, skills, agents) ----
+  // ---- GitHub Copilot + Claude models: load the playbook configuration ----
+  // CLAUDE.md content is read from AGENTS.md; subagents from .claude/agents; hooks from .claude/settings.json;
+  // skills from .github/skills; MCP servers from .mcp.json.
   "chat.useAgentsMdFile": true,
-  "github.copilot.chat.codeGeneration.useInstructionFiles": true,
-  "chat.promptFiles": true,
-  "chat.promptFilesLocations": { ".github/prompts": true },
-  "chat.instructionsFilesLocations": { ".github/instructions": true },
-  "chat.useAgentSkills": true,
-  // Auto-approve only the safe, local inner-loop commands (the playbook's "auto mode" allow-list). Everything else asks.
+  "chat.useClaudeMdFile": true,
+  "chat.useHooks": true,
+  "chat.useClaudeHooks": true,
+  "chat.hooks.showWarnings": true,
+
+  // Stage 3 "auto mode": once the plan is approved, the safe inner loop runs without a per-command prompt.
+  // Anything not listed still asks. Publishing is additionally blocked by the push-gate hook.
   "chat.tools.terminal.autoApprove": {
     "dotnet build": true,
     "dotnet test": true,
@@ -15,9 +18,9 @@
     "npm --prefix client run lint": true,
     "npm --prefix client test": true,
     "./scripts/verify.ps1": true,
-    "node scripts/guardrails/check.mjs": true,
-    "/^git (status|diff|log|show)\\b/": true,
+    "/^git (status|diff|log|show|add|commit)\\b/": true,
     "/^git push\\b/": false,
+    "/\\bgh\\b/": false,
     "/\\brm\\b|Remove-Item/": false
   },
 

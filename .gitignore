@@ -31,3 +31,7 @@ Thumbs.db
 # Logs
 logs/
 *.log
+.claude/launch.json
+
+# Copilot evaluator session logs and reports (local only, never committed)
+.copilot-eval/

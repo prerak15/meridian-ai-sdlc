@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-All agent instructions for this repository live in [AGENTS.md](AGENTS.md) so that GitHub Copilot, Claude Code and other
-agents share one source of truth.
+The content lives in AGENTS.md because GitHub Copilot reads AGENTS.md (not CLAUDE.md). Claude Code imports it here,
+so both tools read one file.
 
 @AGENTS.md
