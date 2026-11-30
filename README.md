@@ -24,20 +24,22 @@ audit trail with correlation ids, Serilog, OpenTelemetry, health checks, rate li
 seeded demo data.
 
 ## Quick start — Windows 11
-Prerequisites: .NET 10 SDK, Node.js 24 LTS, Git, PowerShell 7, VS Code with GitHub Copilot.
+Prerequisites: .NET 10 SDK, Node.js 24 LTS, Git, VS Code with GitHub Copilot. Scripts run on the built-in
+Windows PowerShell 5.1 — PowerShell 7 is not needed.
 ```powershell
-winget install Microsoft.DotNet.SDK.10 OpenJS.NodeJS.LTS Git.Git Microsoft.PowerShell Microsoft.VisualStudioCode
+winget install Microsoft.DotNet.SDK.10 OpenJS.NodeJS.LTS Git.Git Microsoft.VisualStudioCode
 ```
 ```powershell
-./scripts/setup.ps1 -DisablePush   # tools + packages; makes every git remote fetch-only on this machine
-./scripts/run.ps1                  # API http://localhost:5080 (Scalar: /scalar/v1) + UI http://localhost:5173
-./scripts/verify.ps1               # build, tests, EF model check, client checks → "VERIFY: PASSED"
+powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1 -DisablePush   # tools + packages; makes every git remote fetch-only on this machine
+powershell -ExecutionPolicy Bypass -File .\scripts\run.ps1                  # API http://localhost:5080 (Scalar: /scalar/v1) + UI http://localhost:5173
+powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1               # build, tests, EF model check, client checks → "VERIFY: PASSED"
 ```
-SQL Server LocalDB instead of SQLite: `./scripts/run.ps1 -Database LocalDb`. Reset demo data: `./scripts/run.ps1 -ResetDb`.
-If scripts are blocked: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+SQL Server LocalDB instead of SQLite: `powershell -ExecutionPolicy Bypass -File .\scripts\run.ps1 -Database LocalDb`. Reset demo data: `powershell -ExecutionPolicy Bypass -File .\scripts\run.ps1 -ResetDb`.
+`-ExecutionPolicy Bypass` lets the scripts run without changing the machine's execution policy.
+Do not chain commands with `&&` in Windows PowerShell 5.1; run them one at a time.
 
 ### On the work computer (nothing leaves the machine)
-- Copy or clone the repo, then run `./scripts/setup.ps1 -DisablePush` — every remote becomes fetch-only.
+- Copy or clone the repo, then run `powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1 -DisablePush` — every remote becomes fetch-only.
 - The `push-gate` hook stops Copilot from pushing, adding remotes, using the GitHub CLI, publishing or deploying.
 - Evaluator logs and reports live in `.copilot-eval/` and are git-ignored.
 - There is no CI workflow and no PR automation; review happens locally (Stage 5).
@@ -47,8 +49,10 @@ If scripts are blocked: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
 ### Testing on a Mac first
 Everything except SQL Server LocalDB runs on macOS — this repo was built and verified there.
 ```bash
-brew install --cask dotnet-sdk && brew install node
-./scripts/setup.sh && ./scripts/run.sh
+brew install --cask dotnet-sdk
+brew install node
+./scripts/setup.sh
+./scripts/run.sh
 ./scripts/verify.sh
 node --test tools/copilot-evaluator/test/
 ```

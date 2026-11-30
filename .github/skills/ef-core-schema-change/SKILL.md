@@ -16,4 +16,4 @@ Owner: Data platform team (fictitious). Version 1.0.
 - Queries must translate on **both** SQL Server and SQLite (tests run on SQLite): no raw SQL, no provider functions, no
   SQL aggregates over `decimal`/`DateTimeOffset` — project then aggregate in memory, or justify in the spec.
 - Read queries use `AsNoTracking()` and project to DTOs with `Select`. Load aggregates with explicit `Include`s.
-- `./scripts/verify.ps1` checks `dotnet ef migrations has-pending-model-changes`; it must report no pending changes.
+- `powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1` checks `dotnet ef migrations has-pending-model-changes`; it must report no pending changes.

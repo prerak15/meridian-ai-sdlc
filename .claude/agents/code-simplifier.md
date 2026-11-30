@@ -8,5 +8,5 @@ complexity without changing behaviour: dead code, duplicate logic, unnecessary a
 methods, redundant comments. Follow CLAUDE.md conventions and existing patterns. Do not touch tests' assertions, public
 API contracts, migrations or anything outside the changed files.
 
-After editing, run `./scripts/verify.ps1` (macOS: `./scripts/verify.sh`). If it is not green, revert your simplification.
+After editing, run `powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1` (macOS: `./scripts/verify.sh`). If it is not green, revert your simplification.
 Report each simplification in one line.

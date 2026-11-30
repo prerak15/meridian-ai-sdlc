@@ -17,7 +17,8 @@
     "npm --prefix client run typecheck": true,
     "npm --prefix client run lint": true,
     "npm --prefix client test": true,
-    "./scripts/verify.ps1": true,
+    "powershell -ExecutionPolicy Bypass -File .\\scripts\\verify.ps1": true,
+    ".\\scripts\\verify.ps1": true,
     "/^git (status|diff|log|show|add|commit)\\b/": true,
     "/^git push\\b/": false,
     "/\\bgh\\b/": false,
@@ -37,8 +38,8 @@
   "[typescript]": { "editor.defaultFormatter": "esbenp.prettier-vscode", "editor.formatOnSave": true },
   "editor.codeActionsOnSave": { "source.fixAll.eslint": "explicit" },
 
-  // ---- Windows terminal ----
-  "terminal.integrated.defaultProfile.windows": "PowerShell",
+  // ---- Windows terminal: Windows PowerShell 5.1 (no PowerShell 7 required) ----
+  "terminal.integrated.defaultProfile.windows": "Windows PowerShell",
   "files.eol": "\n",
   "files.exclude": { "**/bin": true, "**/obj": true }
 }

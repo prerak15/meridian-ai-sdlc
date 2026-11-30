@@ -1,11 +1,89 @@
 {
   "version": "2.0.0",
   "tasks": [
-    { "label": "build", "type": "process", "command": "dotnet", "args": ["build", "Meridian.slnx"], "group": { "kind": "build", "isDefault": true }, "problemMatcher": "$msCompile" },
-    { "label": "test (.NET)", "type": "process", "command": "dotnet", "args": ["test"], "group": "test", "problemMatcher": "$msCompile" },
-    { "label": "verify (everything)", "type": "shell", "command": "pwsh", "args": ["-NoProfile", "-File", "scripts/verify.ps1"], "group": "test", "windows": { "command": "pwsh" }, "osx": { "command": "bash", "args": ["scripts/verify.sh"] } },
-    { "label": "run api", "type": "process", "command": "dotnet", "args": ["watch", "--project", "src/Meridian.Api", "--no-launch-profile"], "options": { "env": { "ASPNETCORE_ENVIRONMENT": "Development", "ASPNETCORE_URLS": "http://localhost:5080" } }, "isBackground": true, "problemMatcher": [] },
-    { "label": "run client", "type": "npm", "script": "dev", "path": "client", "isBackground": true, "problemMatcher": [] },
-    { "label": "run all", "dependsOn": ["run api", "run client"], "problemMatcher": [] }
+    {
+      "label": "build",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "build",
+        "Meridian.slnx"
+      ],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "test (.NET)",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "test"
+      ],
+      "group": "test",
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "verify (everything)",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "scripts\\verify.ps1"
+      ],
+      "group": "test",
+      "osx": {
+        "command": "bash",
+        "args": [
+          "scripts/verify.sh"
+        ]
+      },
+      "linux": {
+        "command": "bash",
+        "args": [
+          "scripts/verify.sh"
+        ]
+      }
+    },
+    {
+      "label": "run api",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "watch",
+        "--project",
+        "src/Meridian.Api",
+        "--no-launch-profile"
+      ],
+      "options": {
+        "env": {
+          "ASPNETCORE_ENVIRONMENT": "Development",
+          "ASPNETCORE_URLS": "http://localhost:5080"
+        }
+      },
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "run client",
+      "type": "npm",
+      "script": "dev",
+      "path": "client",
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "run all",
+      "dependsOn": [
+        "run api",
+        "run client"
+      ],
+      "problemMatcher": []
+    }
   ]
 }

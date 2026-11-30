@@ -1,17 +1,21 @@
-#Requires -Version 7.0
 <#
-.SYNOPSIS  The single feedback-loop command for humans and AI agents. Exits non-zero on the first failure.
-           Ends with "VERIFY: PASSED" when everything is green.
+.SYNOPSIS  The single feedback-loop command for humans and AI agents. Stops at the first failure.
+           Ends with "VERIFY: PASSED" when everything is green. Runs on Windows PowerShell 5.1.
 .PARAMETER SkipClient  Only verify the .NET solution.
+.EXAMPLE   powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1
 #>
 param([switch]$SkipClient)
-$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = 'Continue'
 Set-Location (Split-Path $PSScriptRoot -Parent)
 
-function Run($name, [scriptblock]$cmd) {
-    Write-Host "`n==> $name" -ForegroundColor Cyan
-    & $cmd
-    if ($LASTEXITCODE -ne 0) { Write-Host "VERIFY: FAILED at '$name'" -ForegroundColor Red; exit 1 }
+function Run([string]$Name, [scriptblock]$Command) {
+    Write-Host ""
+    Write-Host "==> $Name" -ForegroundColor Cyan
+    & $Command
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "VERIFY: FAILED at '$Name' (exit code $LASTEXITCODE)" -ForegroundColor Red
+        exit 1
+    }
 }
 
 Run 'dotnet build (warnings are errors)' { dotnet build Meridian.slnx --nologo -v q }
@@ -24,4 +28,6 @@ if (-not $SkipClient) {
     Run 'client tests' { npm --prefix client test }
 }
 
-Write-Host "`nVERIFY: PASSED" -ForegroundColor Green
+Write-Host ""
+Write-Host 'VERIFY: PASSED' -ForegroundColor Green
+exit 0

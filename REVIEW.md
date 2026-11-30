@@ -23,7 +23,7 @@ Report at most five nits; summarise the rest as a count.
 
 ## Do not report
 `**/Migrations/*.Designer.cs`, `AppDbContextModelSnapshot.cs`, `client/package-lock.json`, and anything
-`./scripts/verify.ps1` or the hooks already enforce (formatting, lint, analyzer warnings, architecture tests).
+`powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1` or the hooks already enforce (formatting, lint, analyzer warnings, architecture tests).
 
 ## Feed back
 When a review flags a mistake for the second time, propose the exact line to add under "Things Claude gets wrong" in
