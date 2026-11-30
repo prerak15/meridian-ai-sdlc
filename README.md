@@ -78,6 +78,8 @@ docs/                        architecture.md, ai-sdlc/ (PLAYBOOK, FEATURE-BACKLO
 ```
 
 ## Running the evaluation
+**First time on the work machine:** follow [docs/ai-sdlc/FIRST-RUN-GUIDE.md](docs/ai-sdlc/FIRST-RUN-GUIDE.md).
+
 1. Read [docs/ai-sdlc/PLAYBOOK.md](docs/ai-sdlc/PLAYBOOK.md), including **Not compatible with Copilot**.
 2. Pick a ticket from [docs/ai-sdlc/FEATURE-BACKLOG.md](docs/ai-sdlc/FEATURE-BACKLOG.md); branch `feat/<ID>-<slug>`.
 3. In Copilot choose a **Claude** model and work Stages 1–5: `/write-intent` → `/write-spec` → Plan agent → Agent
