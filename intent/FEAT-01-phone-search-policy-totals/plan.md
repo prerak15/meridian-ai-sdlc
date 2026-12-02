@@ -4,6 +4,7 @@ ID: FEAT-01 · Status: approved · Approved by: Claude (self-approved for this e
 ## Files that change
 - `src/Meridian.Application/Features/Customers/PhoneSearch.cs` — new — digit normalisation helper (pattern: small static helpers in `Application/Common`).
 - `src/Meridian.Application/Features/Customers/CustomerQueries.cs` — modified — phone match, active count, premium totals (pattern: `GetDashboardSummary.cs` for project-then-sum).
+- `src/Meridian.Application/Features/Customers/ActivePolicyTotalsLoader.cs` — new — *departure after review*: shared loader for active count + total premium, used by list, get and update (moved out of `CustomerQueries.cs`).
 - `src/Meridian.Application/Features/Customers/CustomerDtos.cs` — modified — two new fields on both DTOs.
 - `src/Meridian.Application/Features/Customers/CreateCustomer.cs`, `UpdateCustomer.cs` — modified only if they build `CustomerDto` (a new customer has 0/0).
 - `tests/Meridian.UnitTests/Application/PhoneSearchTests.cs` — new — FR-1, FR-2 normalisation.
@@ -11,6 +12,9 @@ ID: FEAT-01 · Status: approved · Approved by: Claude (self-approved for this e
 - `client/src/types/api.ts` — modified — mirror DTO fields.
 - `client/src/views/customers/CustomerListView.vue` — modified — columns + search label (FR-5).
 - `client/src/views/customers/CustomerDetailView.vue` — modified — contact card figures (FR-5).
+- `client/src/views/policies/QuoteWizardView.vue` — modified — *departure found during step 3*: it builds a
+  `CustomerSummary` literal from a `Customer` for the preselected customer, so strict TS requires the two new fields.
+  It copies them from the fetched customer; no behaviour change.
 
 ## Order of work
 1. Write `PhoneSearchTests` (fail), add `PhoneSearch.cs`. Verify: `dotnet test --project tests/Meridian.UnitTests`.
@@ -23,7 +27,7 @@ ID: FEAT-01 · Status: approved · Approved by: Claude (self-approved for this e
 - IntegrationTests `CustomerApiTests`:
   - `Search_by_phone_ignores_punctuation` — theory over `5125550141`, `555-0141`, `(512) 555-0141` (FR-1).
   - `Search_with_fewer_than_four_digits_does_not_match_on_phone` (FR-2).
-  - `List_and_detail_show_active_policy_count_and_total_premium` — one Active, one Quoted policy: count 1, total = the active policy's `totalPremium` on list and detail (FR-3, FR-4, FR-6).
+  - `List_and_detail_show_active_policy_count_and_total_premium` — one Active, one Quoted and one Cancelled policy: count 1, total = the active policy's `totalPremium` on list and detail (FR-3, FR-4, FR-6).
 - No new endpoint, so no new 400/422/403 tests; existing `Claims_adjuster_cannot_create_customers` still covers 403.
 
 ## Risks

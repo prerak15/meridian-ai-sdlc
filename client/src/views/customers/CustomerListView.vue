@@ -6,6 +6,7 @@ import PageHeader from '@/components/PageHeader.vue'
 import { useServerTable } from '@/composables/useServerTable'
 import { useAuthStore } from '@/stores/auth'
 import type { Customer, CustomerSummary } from '@/types/api'
+import { formatCurrency } from '@/utils/format'
 import CustomerFormDialog from './CustomerFormDialog.vue'
 
 const auth = useAuthStore()
@@ -25,6 +26,8 @@ const headers = [
   { title: 'Phone', key: 'phone', sortable: false },
   { title: 'State', key: 'state', sortable: false },
   { title: 'Policies', key: 'policyCount', sortable: false, align: 'end' as const },
+  { title: 'Active policies', key: 'activePolicyCount', sortable: false, align: 'end' as const },
+  { title: 'Active total premium', key: 'activeTotalPremium', sortable: false, align: 'end' as const },
 ]
 
 function onSaved(customer: Customer): void {
@@ -51,7 +54,7 @@ function onSaved(customer: Customer): void {
       <v-text-field
         v-model="search"
         prepend-inner-icon="mdi-magnify"
-        label="Search by name, email or customer number"
+        label="Search by name, email, phone or customer number"
         clearable
         hide-details
         max-width="480"
@@ -72,6 +75,7 @@ function onSaved(customer: Customer): void {
         ><span class="mono">{{ item.customerNumber }}</span></template
       >
       <template #[`item.phone`]="{ item }">{{ item.phone ?? '—' }}</template>
+      <template #[`item.activeTotalPremium`]="{ item }">{{ formatCurrency(item.activeTotalPremium) }}</template>
     </v-data-table-server>
   </v-card>
 

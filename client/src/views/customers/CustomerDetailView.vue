@@ -78,6 +78,8 @@ onMounted(load)
           <v-card-text>
             <KeyValue label="Email" :value="customer.email" />
             <KeyValue label="Phone" :value="customer.phone" />
+            <KeyValue label="Active policies" :value="customer.activePolicyCount" />
+            <KeyValue label="Active total premium" :value="formatCurrency(customer.activeTotalPremium)" />
             <KeyValue label="Date of birth" :value="formatDate(customer.dateOfBirth)" />
             <KeyValue label="Address">
               {{ customer.address.line1 }}<span v-if="customer.address.line2">, {{ customer.address.line2 }}</span

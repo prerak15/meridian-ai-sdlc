@@ -49,6 +49,8 @@ export interface CustomerSummary {
   phone: string | null
   state: string
   policyCount: number
+  activePolicyCount: number
+  activeTotalPremium: number
 }
 
 export interface Customer {
@@ -63,6 +65,8 @@ export interface Customer {
   address: Address
   createdAt: IsoDateTime
   concurrencyStamp: Guid
+  activePolicyCount: number
+  activeTotalPremium: number
 }
 
 export interface CustomerInput {

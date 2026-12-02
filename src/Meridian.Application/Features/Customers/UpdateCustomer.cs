@@ -50,6 +50,7 @@ internal sealed class UpdateCustomerHandler(IApplicationDbContext db, TimeProvid
             request.Address.ToDomain(), DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime));
 
         await db.SaveChangesAsync(cancellationToken);
-        return CustomerDto.From(customer);
+        var totals = await ActivePolicyTotalsLoader.LoadAsync(db, [customer.Id], cancellationToken);
+        return CustomerDto.From(customer, totals.GetValueOrDefault(customer.Id, ActivePolicyTotals.None));
     }
 }

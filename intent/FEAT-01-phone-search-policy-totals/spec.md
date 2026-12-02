@@ -4,7 +4,7 @@ ID: FEAT-01 · From: intent.md (2026-12-02) · Status: accepted (self-approved b
 ## Requirements
 ### Functional (numbered, testable)
 FR-1 Given a customer with phone `(512) 555-0141`, when a user searches `5125550141`, `555-0141` or `(512) 555-0141`,
-then the customer is in the result; punctuation (`( ) - . +`) and spaces in both the stored value and the term are ignored.
+then the customer is in the result; punctuation (`( ) - . +`), spaces and tabs in both the stored value and the term are ignored.
 FR-2 Given a search term with fewer than 4 digits, then phone digits are not used for matching (name, email and
 customer-number matching is unchanged), so a term such as `CUS-1` or `jo2` does not match every phone number.
 FR-3 Given a customer, when the customer list is returned, then each row has `activePolicyCount` (policies with status
@@ -30,9 +30,10 @@ No change. "Active" = `PolicyStatus.Active`.
   `PhoneSearch.MinimumDigits = 4`.
 - `ListCustomersHandler`: when the term has ≥ 4 digits, also match customers whose phone, with `(`, `)`, `-`, `.`, `+`
   and spaces removed via chained `string.Replace` (translates to `REPLACE` on both providers), contains the digits.
-  Project `ActivePolicyCount` with `db.Policies.Count(p => p.CustomerId == c.Id && p.Status == Active)`. After paging,
-  load `(CustomerId, TotalPremium)` for active policies of the page's customers, sum in memory, `Money.Round`, and set
-  `ActiveTotalPremium` on each row.
+  After paging, `ActivePolicyTotalsLoader` (own file, shared with get and update) loads `(CustomerId, TotalPremium)`
+  for active policies of the page's customers in one query and sets both `ActivePolicyCount` (row count) and
+  `ActiveTotalPremium` (summed in memory, `Money.Round`) on each row. *(Changed during build from a per-row `Count`
+  subquery: same result, fewer subqueries; recorded after review.)*
 - `GetCustomerHandler`: same two figures for one customer (count + projected premiums summed in memory).
 - DTOs: `CustomerSummaryDto` and `CustomerDto` gain `int ActivePolicyCount, decimal ActiveTotalPremium` (appended).
 
@@ -66,6 +67,10 @@ No schema change, no migration. See concern 1 for the `PhoneDigits` alternative.
    number in `?search=`, as name/email search already does. Serilog request logging logs the path only, not the query.
    Options: keep GET (existing pattern) or move search to POST. Decider: Compliance Officer. Recommendation: keep the
    existing pattern; confirm OpenTelemetry exporters redact `url.query`.
+   **Decision (2026-12-02):** keep GET, consistent with existing name/email search. Evidence from local review:
+   Serilog request logging logs the path only; `OpenTelemetry.Instrumentation.AspNetCore` 1.21.0 redacts `url.query`
+   values by default. Residual exposure: browser history and proxy/access logs. Recorded by Claude standing in for the
+   Compliance Officer under this run's self-approval — **a real Compliance Officer must confirm before production.**
 3. **Stale "Active"** (insurance-domain-rules). Policies past expiration remain `Active` until FEAT-04 (expiry job) ships,
    so totals can include lapsed policies. Decider: product owner. Recommendation: accept; FEAT-04 fixes it.
 4. **Country codes** — `+1 512 555 0141` (11 digits) does not match a stored 10-digit number. Out of scope; decider: product owner.

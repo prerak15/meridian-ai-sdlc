@@ -180,6 +180,8 @@ onMounted(async () => {
         phone: c.phone,
         state: c.address.state,
         policyCount: 0,
+        activePolicyCount: c.activePolicyCount,
+        activeTotalPremium: c.activeTotalPremium,
       }
       if (!customerOptions.value.some((o) => o.id === c.id)) customerOptions.value.unshift(customer.value)
     }

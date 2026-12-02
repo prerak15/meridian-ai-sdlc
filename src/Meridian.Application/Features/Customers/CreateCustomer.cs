@@ -38,6 +38,6 @@ internal sealed class CreateCustomerHandler(IApplicationDbContext db, IDocumentN
 
         db.Customers.Add(customer);
         await db.SaveChangesAsync(cancellationToken);
-        return CustomerDto.From(customer);
+        return CustomerDto.From(customer, ActivePolicyTotals.None); // a new customer has no policies
     }
 }
