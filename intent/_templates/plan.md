@@ -17,4 +17,4 @@ ID: <ID> · Status: draft · Approved by: <name, date>
 (Options not chosen and why.)
 
 ## Proof of done
-(`powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1` passes; UI checked as personas …; specific observable outcomes.)
+(`powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1` (macOS/Linux: `./scripts/verify.sh`) passes; UI checked as personas …; specific observable outcomes.)

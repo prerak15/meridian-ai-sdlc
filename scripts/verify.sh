@@ -1,10 +1,22 @@
 #!/usr/bin/env bash
-# macOS/Linux equivalent of verify.ps1.
-set -euo pipefail
+# macOS/Linux equivalent of verify.ps1. Stops at the first failure; ends with "VERIFY: PASSED".
+# Usage: ./scripts/verify.sh [--skip-client]
+set -uo pipefail
 cd "$(dirname "$0")/.."
-step() { printf '\n==> %s\n' "$1"; }
-step build;      dotnet build Meridian.slnx --nologo -v q
-step tests;      dotnet test --solution Meridian.slnx --no-build
-step ef-pending; dotnet ef migrations has-pending-model-changes -p src/Meridian.Infrastructure -s src/Meridian.Api --no-build
-step client;     npm --prefix client run typecheck && npm --prefix client run lint && npm --prefix client run format:check && npm --prefix client test
+run() {
+  local name="$1"; shift
+  printf '\n==> %s\n' "$name"
+  "$@"
+  local code=$?
+  if [[ $code -ne 0 ]]; then echo "VERIFY: FAILED at '$name' (exit code $code)"; exit 1; fi
+}
+run 'dotnet build (warnings are errors)' dotnet build Meridian.slnx --nologo -v q
+run 'dotnet test (unit, integration, architecture)' dotnet test --solution Meridian.slnx --no-build
+run 'EF model has no pending changes' dotnet ef migrations has-pending-model-changes -p src/Meridian.Infrastructure -s src/Meridian.Api --no-build
+if [[ "${1:-}" != "--skip-client" ]]; then
+  run 'client typecheck' npm --prefix client run typecheck
+  run 'client lint' npm --prefix client run lint
+  run 'client format check' npm --prefix client run format:check
+  run 'client tests' npm --prefix client test
+fi
 printf '\nVERIFY: PASSED\n'

@@ -19,6 +19,8 @@
     "npm --prefix client test": true,
     "powershell -ExecutionPolicy Bypass -File .\\scripts\\verify.ps1": true,
     ".\\scripts\\verify.ps1": true,
+    "./scripts/verify.sh": true,
+    "bash scripts/verify.sh": true,
     "/^git (status|diff|log|show|add|commit)\\b/": true,
     "/^git push\\b/": false,
     "/\\bgh\\b/": false,
@@ -40,6 +42,7 @@
 
   // ---- Windows terminal: Windows PowerShell 5.1 (no PowerShell 7 required) ----
   "terminal.integrated.defaultProfile.windows": "Windows PowerShell",
+  // macOS/Linux use the .sh scripts from the default shell (zsh/bash).
   "files.eol": "\n",
   "files.exclude": { "**/bin": true, "**/obj": true }
 }

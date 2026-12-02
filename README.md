@@ -47,14 +47,17 @@ Do not chain commands with `&&` in Windows PowerShell 5.1; run them one at a tim
   Claude models, agent mode, skills, hooks and the Playwright MCP server.
 
 ### Testing on a Mac first
-Everything except SQL Server LocalDB runs on macOS — this repo was built and verified there.
+Everything except SQL Server LocalDB runs on macOS — this repo was built and verified there. AGENTS.md tells agents to
+use the `.sh` scripts on macOS/Linux and the `.ps1` scripts on Windows.
 ```bash
 brew install --cask dotnet-sdk
 brew install node
-./scripts/setup.sh
-./scripts/run.sh
-./scripts/verify.sh
+./scripts/setup.sh        # add --disable-push on a machine where nothing may leave
+./scripts/run.sh          # add --reset-db to re-seed demo data
+./scripts/verify.sh       # ends with "VERIFY: PASSED"; --skip-client for .NET only
+./scripts/reset-db.sh
 node --test tools/copilot-evaluator/test/
+node tools/sdlc-evaluator/evaluate.mjs   # stages, subagents, hooks, test timing, token cost → HTML report
 ```
 For a full Windows check on a Mac, use a Windows 11 ARM VM (Parallels, UTM or VMware Fusion).
 
@@ -74,6 +77,7 @@ client/                      Vue SPA
 scripts/                     setup / run / verify / reset-db (.ps1 + .sh)
 evals/                       Agent eval tasks + checker (run locally)
 tools/copilot-evaluator/     Session logger, evaluator, tests
+tools/sdlc-evaluator/        Stage/subagent/hook checks, test timing, token cost → HTML report
 docs/                        architecture.md, ai-sdlc/ (PLAYBOOK, FEATURE-BACKLOG tickets, EVALUATION-SCORECARD)
 ```
 

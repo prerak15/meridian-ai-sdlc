@@ -4,12 +4,14 @@ This is the project's CLAUDE.md (GitHub Copilot reads it as AGENTS.md; `CLAUDE.m
 page. When Claude makes a mistake twice, the correction goes into "Things Claude gets wrong".
 
 ## Commands
-Windows PowerShell 5.1 (no `pwsh`). Run each command on its own line; never chain with `&&`.
-- Setup: `powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1` · Run: `powershell -ExecutionPolicy Bypass -File .\scripts\run.ps1` → UI http://localhost:5173, API http://localhost:5080/scalar/v1
+Check the OS first. Windows: Windows PowerShell 5.1 (no `pwsh`), one command per line, never chain with `&&`;
+scripts run as `powershell -ExecutionPolicy Bypass -File .\scripts\<name>.ps1`. macOS/Linux: bash, `./scripts/<name>.sh`
+(same scripts; LocalDB is Windows-only, SQLite everywhere). `dotnet`/`npm` commands are identical on both.
+- Setup: `setup.ps1` / `setup.sh` · Run: `run.ps1` / `run.sh` → UI http://localhost:5173, API http://localhost:5080/scalar/v1
 - Build: `dotnet build Meridian.slnx` (must finish with "Build succeeded" and 0 warnings)
 - Test: `dotnet test` (must finish with "Test run summary: Passed!")
 - Client (one at a time): `npm --prefix client run typecheck` · `npm --prefix client run lint` (0 warnings) · `npm --prefix client test`
-- Everything: `powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1` (must finish with "VERIFY: PASSED")
+- Everything: `verify.ps1` / `./scripts/verify.sh` (must finish with "VERIFY: PASSED")
 - Migration: `dotnet ef migrations add <Name> -p src/Meridian.Infrastructure -s src/Meridian.Api -o Persistence/Migrations`
 
 ## Conventions
@@ -34,12 +36,12 @@ Windows PowerShell 5.1 (no `pwsh`). Run each command on its own line; never chai
 - Vuetify 4 uses MD3 type classes (`text-headline-small`, `text-body-medium`), not `text-h5`/`text-caption`; slot `item` has no `.raw`.
 - A new API policy must be mirrored in `client/src/auth/permissions.ts`; a new DTO field in `client/src/types/api.ts`.
 - Never log PII (names, emails, dates of birth, VINs). Never edit existing migrations.
-- The terminal is Windows PowerShell 5.1: no `&&`/`||`, no `pwsh`, no `??` or ternary; run commands one at a
-  time and check `$LASTEXITCODE`.
+- On Windows the terminal is PowerShell 5.1: no `&&`/`||`, no `pwsh`, no `??` or ternary; run commands one at a
+  time and check `$LASTEXITCODE`. On macOS/Linux use the `.sh` scripts, never `powershell`/`.ps1`.
 
 ## Verifying your work
 - Build: `dotnet build Meridian.slnx` (must finish with "Build succeeded")
 - Test: `dotnet test` and `npm --prefix client test` (all green; never skip or delete a failing test)
 - Lint: `npm --prefix client run lint` (zero warnings)
-Run `powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1` before reporting any task complete, and paste the output. If a test fails, fix the code,
+Run `powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1` (macOS/Linux: `./scripts/verify.sh`) before reporting any task complete, and paste the output. If a test fails, fix the code,
 not the test. For UI changes, run the app and check the screen as the relevant persona.

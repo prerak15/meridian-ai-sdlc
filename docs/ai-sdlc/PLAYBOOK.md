@@ -28,11 +28,12 @@ Humans stay accountable at each gate.
 | 3 Build | Plan ↔ implementation sync hook | `plan-sync` (before `git commit`) | `.claude/settings.json` |
 | 3 Build | Parallel sessions and subagents | git worktrees (one VS Code window each); subagents `researcher`, `code-simplifier`, `verifier` | `.claude/agents/*.md` (Claude format) |
 | 3 Build | Legacy systems / source of truth | Repo is the source of truth; linkage rule for Jira/Azure Boards | `intent/README.md` |
-| 4 Test | Give Claude a feedback loop | `powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1` (one command, ends "VERIFY: PASSED"); bug fix = failing test first; `protect-tests` hook; browser via MCP for UI; `verifier` subagent | `AGENTS.md`, `.claude/settings.json`, `.mcp.json` (Playwright) |
+| 4 Test | Give Claude a feedback loop | `powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1` (macOS/Linux: `./scripts/verify.sh`) (one command, ends "VERIFY: PASSED"); bug fix = failing test first; `protect-tests` hook; browser via MCP for UI; `verifier` subagent | `AGENTS.md`, `.claude/settings.json`, `.mcp.json` (Playwright) |
 | 4 Test | Continuous evals | `evals/tasks/*.json` + `evals/check.mjs`, run locally when the agent configuration or model changes | — (run by the engineer) |
 | 5 Deploy | AI in the review loop (local) | `REVIEW.md` passes run by the `reviewer` subagent; findings feed CLAUDE.md | `REVIEW.md`, `.claude/agents/reviewer.md` |
 | 5 Deploy | Hooks as approval gates (local) | `push-gate`: the agent acts up to the gate — push, remotes, `gh`, publish, deploy are blocked | `.claude/settings.json` |
 | — | Copilot evaluator (requested addition) | Logs every Copilot session event; reports what was used and what was not followed | `.github/hooks/copilot-evaluator.json`, `tools/copilot-evaluator/` |
+| — | SDLC evaluator (requested addition) | Checks each stage, subagent and hook works (hooks run against a scratch repo); times the test run; token cost and time per AI session → HTML report | `node tools/sdlc-evaluator/evaluate.mjs` |
 
 ## Working a change, stage by stage
 
@@ -65,7 +66,7 @@ Branch first: `git switch -c feat/FEAT-02-withdraw-quote` (bug fixes: `fix/<ID>-
 6. **CLAUDE.md rule:** when Claude makes the same mistake twice, the correction goes into "Things Claude gets wrong".
 
 ### Stage 4 · Test
-1. Every task ends with `powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1` and its pasted output. Plans state quantifiable targets ("integration test
+1. Every task ends with `powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1` (macOS/Linux: `./scripts/verify.sh`) and its pasted output. Plans state quantifiable targets ("integration test
    `Withdraw_by_adjuster_is_forbidden` passes").
 2. **Bug fixes:** reproduce as a failing test, run it, confirm it fails for the expected reason, commit it, then fix
    the code. On `fix/*` branches the `protect-tests` hook blocks edits to existing tests.
