@@ -139,3 +139,15 @@ decision.
 - `verify` writes its own UTF-8 log and `.copilot-eval/verify/last.json`; only one run at a time (a second prints
   `VERIFY: BLOCKED`). Agents read the result from that file instead of the terminal.
 - Agents start and stop the app with `scripts/app.ps1 start|stop`, never `run.ps1` in a background terminal.
+
+## Keeping a session fast
+- **Hooks:** `.claude/settings.json` registers one PreToolUse command, `pre-tool.mjs`, which runs all six guardrails
+  in a single Node process (one process per tool call instead of six). `format-and-lint` starts Prettier and ESLint
+  directly from `client/node_modules`, in parallel, without npx or a shell.
+- **Checks:** during implementation run only the affected test project or class
+  (`dotnet test --project tests/Meridian.UnitTests --filter-class "*Name*"`); run the full `verify` once at the end.
+  The verifier uses `verify -IfStale`, which reuses that run when no code changed since, instead of rebuilding.
+- **Prompts:** read-only commands (`Get-Content`, `Select-String`, `git --no-pager diff` …) are auto-approved in
+  `.vscode/settings.json`, so the agent does not stall on an approval prompt while you are away.
+- **Sessions:** one chat per stage keeps each context small; a long single session re-sends its whole history on every
+  model request.

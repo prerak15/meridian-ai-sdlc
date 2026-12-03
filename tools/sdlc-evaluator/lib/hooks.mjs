@@ -117,6 +117,13 @@ export function hookCases(repo) {
     { hook: 'verdict-gate', name: 'allows a verifier PASS backed by a fresh run', setup: { files: ['src/A.cs'], verify: { result: 'PASSED', fresh: true } }, payload: subagentStop('verifier', 'All good.\nVERDICT: PASS'), expect: 'allow' },
     { hook: 'verdict-gate', name: 'allows a reviewer FAIL verdict', payload: subagentStop('reviewer', 'Findings …\nVERDICT: FAIL — 1 Important finding'), expect: 'allow' },
     { hook: 'verdict-gate', name: 'ignores other subagents', payload: subagentStop('researcher', 'The pattern is in X.cs'), expect: 'allow' },
+    // pre-tool — the single-process runner registered for PreToolUse must still apply every guardrail
+    { hook: 'pre-tool', name: 'allows an ordinary command', payload: copilotTerm('dotnet build Meridian.slnx'), expect: 'allow' },
+    { hook: 'pre-tool', name: 'applies protect-paths', payload: edit('global.json'), expect: 'deny' },
+    { hook: 'pre-tool', name: 'applies no-credentials', payload: write('src/a.cs', `var k = "${fake.aws}";`), expect: 'deny' },
+    { hook: 'pre-tool', name: 'applies approval-gate', setup: { branch: 'feat/FEAT-9-demo', write: { ...accepted, ...art('plan', 'Status: draft · Approved by: <name, date>') } }, payload: edit('src/A.cs'), expect: 'deny' },
+    { hook: 'pre-tool', name: 'applies plan-sync', setup: { branch: 'feat/FEAT-9-demo', plan: 'src/A.cs', staged: ['src/B.cs'] }, payload: bash('git commit -m "feat: b"'), expect: 'deny' },
+    { hook: 'pre-tool', name: 'applies push-gate (last in the chain)', payload: bash('git push origin main'), expect: 'deny' },
     // format-and-lint (PostToolUse: must never block)
     { hook: 'format-and-lint', name: 'never blocks (missing file)', payload: edit('src/DoesNotExist.cs'), expect: 'allow' },
     { hook: 'format-and-lint', name: 'never blocks (non-code file)', setup: { files: ['docs/note.md'] }, payload: edit('docs/note.md'), expect: 'allow' },
@@ -177,11 +184,15 @@ export function evaluateHooks(root) {
     configChecks.push(check(`hook-config:${h.source}:${h.event}:${h.name}`, `${h.name} registered for ${h.event}`, h.scriptExists ? PASS : FAIL, h.scriptExists ? `${h.command} (timeout ${h.timeout}s)` : `script missing: ${h.script ?? h.command}`))
   }
   const expected = {
-    PreToolUse: ['protect-paths', 'no-credentials', 'protect-tests', 'approval-gate', 'plan-sync', 'push-gate'],
+    PreToolUse: ['pre-tool'],
     PostToolUse: ['format-and-lint'],
     Stop: ['stop-gate'],
     SubagentStop: ['verdict-gate'],
   }
+  // pre-tool.mjs runs the guardrails in one process; every guardrail must be in its list.
+  const runner = read(root, '.claude/hooks/pre-tool.mjs') ?? ''
+  for (const n of ['protect-paths', 'no-credentials', 'protect-tests', 'approval-gate', 'plan-sync', 'push-gate'])
+    configChecks.push(check(`hook-config:pre-tool:${n}`, `${n} runs on PreToolUse (via pre-tool.mjs)`, runner.includes(`'${n}'`) ? PASS : FAIL, runner.includes(`'${n}'`) ? 'in the runner list' : 'missing from HOOKS in pre-tool.mjs'))
   for (const [event, names] of Object.entries(expected))
     for (const n of names)
       if (!registered.some((h) => h.source === '.claude/settings.json' && h.event === event && h.name === n))

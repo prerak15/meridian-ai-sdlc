@@ -24,6 +24,11 @@
     "./scripts/app.sh": true,
     "bash scripts/verify.sh": true,
     "/^git (status|diff|log|show|add|commit)\\b/": true,
+    // Read-only inspection: an approval prompt here stalls the agent until someone clicks it.
+    "/^git --no-pager (status|diff|log|show)\\b/": true,
+    "/^(Get-Content|Select-String|Get-ChildItem|Get-Item|Test-Path|Resolve-Path|Get-Location)\\b/": true,
+    "/^(cat|ls|head|tail|grep|wc|pwd)\\b/": true,
+    "node scripts/verify-fresh.mjs": true,
     "/^git push\\b/": false,
     "/\\bgh\\b/": false,
     "/\\brm\\b|Remove-Item/": false

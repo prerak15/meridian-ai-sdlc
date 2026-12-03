@@ -2,9 +2,19 @@
 # macOS/Linux equivalent of verify.ps1. Stops at the first failure; ends with "VERIFY: PASSED".
 # Also writes .copilot-eval/verify/verify-<time>.log and .copilot-eval/verify/last.json (RUNNING|PASSED|FAILED|BLOCKED)
 # so agents read the result from a file instead of capturing terminal output. One run at a time.
-# Usage: ./scripts/verify.sh [--skip-client]
+# --if-stale reuses the last run when it PASSED on this commit and no code changed since (prints "VERIFY: PASSED (reused …)").
+# Usage: ./scripts/verify.sh [--skip-client] [--if-stale]
 set -uo pipefail
 cd "$(dirname "$0")/.."
+skip_client=0; if_stale=0
+for arg in "$@"; do
+  case "$arg" in
+    --skip-client) skip_client=1 ;;
+    --if-stale) if_stale=1 ;;
+    *) echo "usage: $0 [--skip-client] [--if-stale]"; exit 64 ;;
+  esac
+done
+if [[ $if_stale -eq 1 && $skip_client -eq 0 ]] && node scripts/verify-fresh.mjs; then exit 0; fi
 dir=.copilot-eval/verify
 mkdir -p "$dir"
 result_file="$dir/last.json"
@@ -15,8 +25,9 @@ head=$(git rev-parse HEAD 2>/dev/null || true)
 save_result() { # result failedStep exitCode
   local finished=""
   [[ "$1" != RUNNING ]] && finished=$(date -u +%Y-%m-%dT%H:%M:%S.000Z)
-  printf '{"result":"%s","failedStep":"%s","exitCode":%s,"startedAt":"%s","finishedAt":"%s","head":"%s","pid":%s,"log":"%s"}' \
-    "$1" "${2:-}" "${3:-0}" "$started_at" "$finished" "$head" "$$" "$log" >"$result_file"
+  local skip=false; [[ $skip_client -eq 1 ]] && skip=true
+  printf '{"result":"%s","failedStep":"%s","exitCode":%s,"startedAt":"%s","finishedAt":"%s","head":"%s","skipClient":%s,"pid":%s,"log":"%s"}' \
+    "$1" "${2:-}" "${3:-0}" "$started_at" "$finished" "$head" "$skip" "$$" "$log" >"$result_file"
 }
 
 if [[ -f "$result_file" ]] && grep -q '"result":"RUNNING"' "$result_file"; then
@@ -45,7 +56,7 @@ run() {
 run 'dotnet build (warnings are errors)' dotnet build Meridian.slnx --nologo -v q
 run 'dotnet test (unit, integration, architecture)' dotnet test --solution Meridian.slnx --no-build
 run 'EF model has no pending changes' dotnet ef migrations has-pending-model-changes -p src/Meridian.Infrastructure -s src/Meridian.Api --no-build
-if [[ "${1:-}" != "--skip-client" ]]; then
+if [[ $skip_client -eq 0 ]]; then
   run 'client typecheck' npm --prefix client run typecheck
   run 'client lint' npm --prefix client run lint
   run 'client format check' npm --prefix client run format:check

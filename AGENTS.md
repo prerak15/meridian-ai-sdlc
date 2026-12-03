@@ -12,7 +12,9 @@ scripts run as `powershell -ExecutionPolicy Bypass -File .\scripts\<name>.ps1`. 
 - Test: `dotnet test` (must finish with "Test run summary: Passed!")
 - Client (one at a time): `npm --prefix client run typecheck` · `npm --prefix client run lint` (0 warnings) · `npm --prefix client test`
 - Everything: `verify.ps1` / `./scripts/verify.sh` (must finish with "VERIFY: PASSED"; the result is also in
-  `.copilot-eval/verify/last.json` — read that, never redirect output with `>`/`*>`)
+  `.copilot-eval/verify/last.json` — read that, never redirect output with `>`/`*>`). Add `-IfStale` / `--if-stale`
+  to reuse a passing run when no code changed since (subagents and the final check use it).
+- One test class: `dotnet test --project tests/Meridian.UnitTests --filter-class "*PhoneSearchTests"` (seconds, not minutes)
 - App for checks: `app.ps1 start` / `./scripts/app.sh start` (returns "APP: READY"), then always `app.ps1 stop`
 - Migration: `dotnet ef migrations add <Name> -p src/Meridian.Infrastructure -s src/Meridian.Api -o Persistence/Migrations`
 
@@ -30,6 +32,8 @@ scripts run as `powershell -ExecutionPolicy Bypass -File .\scripts\<name>.ps1`. 
   plan before an accepted spec, and any code before a plan a person approved.
 
 ## Running commands and subagents
+- Inner loop: after each plan step run only what it touches (one test project/class, client typecheck or one test
+  file); run the full `verify` once when all steps are done. Don't re-read files you just wrote.
 - Run checks in the **foreground**. Never end a turn to "wait for a notification": a subagent has no next turn, and
   a turn with only reasoning ends the session. Every turn ends with a tool call or a message to the engineer.
 - `verifier`, then `reviewer` — never at the same time. Each must end with `VERDICT: PASS|FAIL|BLOCKED`. If a reply

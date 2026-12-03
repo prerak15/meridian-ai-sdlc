@@ -17,10 +17,12 @@ nothing you start in the background will ever report back to you. Work strictly 
 - Only trust result files written **during this run** (compare `startedAt` with the time you started).
 
 **Steps**
-1. Note the current time. Run `powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1` (macOS/Linux:
-   `./scripts/verify.sh`) in the foreground. If it prints `VERIFY: BLOCKED`, another run is in progress: report
+1. Note the current time. Run `powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -IfStale` (macOS/Linux:
+   `./scripts/verify.sh --if-stale`) in the foreground. It reuses the caller's run when that PASSED on this commit and
+   no code changed since ("VERIFY: PASSED (reused …)"), otherwise it runs everything. If it prints `VERIFY: BLOCKED`, another run is in progress: report
    `VERDICT: BLOCKED — verify already running` and stop.
-2. Read `.copilot-eval/verify/last.json`. It must show `"result":"PASSED"` with a `startedAt` after step 1. If it shows
+2. Read `.copilot-eval/verify/last.json`. It must show `"result":"PASSED"` (with a `startedAt` after step 1 unless
+   step 1 printed "reused", and `"skipClient":false`). If it shows
    FAILED, read the last 60 lines of the `log` it names, then go to step 6 with `FAIL`.
 3. Start the app: `powershell -ExecutionPolicy Bypass -File .\scripts\app.ps1 start` (macOS/Linux:
    `./scripts/app.sh start`). It returns by itself with `APP: READY` or `APP: FAILED`.

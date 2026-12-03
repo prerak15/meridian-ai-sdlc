@@ -7,14 +7,22 @@
            Agents run this in the FOREGROUND and read last.json; never redirect it with > or *> (UTF-16 on 5.1).
            Only one run at a time: a second run while one is in progress stops with "VERIFY: BLOCKED".
 .PARAMETER SkipClient  Only verify the .NET solution.
+.PARAMETER IfStale     Reuse the last run instead of rebuilding when it PASSED on this commit and no code file
+                       (src/, client/src/, tests/) changed since it started. Prints "VERIFY: PASSED (reused …)".
 .EXAMPLE   powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1
+.EXAMPLE   powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -IfStale
 #>
-param([switch]$SkipClient)
+param([switch]$SkipClient, [switch]$IfStale)
 $ErrorActionPreference = 'Continue'
 Set-Location (Split-Path $PSScriptRoot -Parent)
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 $OutputEncoding = [Text.Encoding]::UTF8
 $utf8 = New-Object System.Text.UTF8Encoding($false)
+
+if ($IfStale -and -not $SkipClient) {
+    node scripts/verify-fresh.mjs
+    if ($LASTEXITCODE -eq 0) { exit 0 }
+}
 
 $dir = Join-Path (Get-Location) '.copilot-eval\verify'
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
@@ -27,7 +35,7 @@ function Save-Result([string]$Result, [string]$FailedStep = '', [int]$ExitCode =
     $finished = ''
     if ($Result -ne 'RUNNING') { $finished = (Get-Date).ToUniversalTime().ToString('o') }
     $json = [ordered]@{ result = $Result; failedStep = $FailedStep; exitCode = $ExitCode; startedAt = $startedAt
-        finishedAt = $finished; head = $head; pid = $PID; log = $log } | ConvertTo-Json -Compress
+        finishedAt = $finished; head = $head; skipClient = [bool]$SkipClient; pid = $PID; log = $log } | ConvertTo-Json -Compress
     [IO.File]::WriteAllText($resultFile, $json, $utf8)
 }
 function Out-Line([string]$Text) {

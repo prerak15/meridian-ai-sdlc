@@ -4,13 +4,18 @@ import { execFileSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
+// stdin can be read once per process; pre-tool.mjs runs several hooks in one process, so keep it.
+let stdin = null
+
 export function readEvent() {
-  let raw = ''
-  try {
-    raw = readFileSync(0, 'utf8')
-  } catch {
-    /* no stdin */
+  if (stdin === null) {
+    try {
+      stdin = readFileSync(0, 'utf8')
+    } catch {
+      stdin = ''
+    }
   }
+  const raw = stdin
   const event = raw ? JSON.parse(raw) : {}
   let input = event.tool_input ?? event.toolInput ?? event.toolArgs ?? event.tool_args ?? {}
   if (typeof input === 'string') {
@@ -70,12 +75,20 @@ export function relativePath(filePath) {
   return root && filePath.toLowerCase().startsWith(root.toLowerCase() + '/') ? filePath.slice(root.length + 1) : filePath.replace(/^\.\//, '')
 }
 
+// Memoised per process: hooks in the same run ask git the same questions (branch, top level).
+const gitCache = new Map()
 export function git(...args) {
-  try {
-    return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
-  } catch {
-    return ''
+  const key = args.join('\0')
+  if (!gitCache.has(key)) {
+    let out = ''
+    try {
+      out = execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+    } catch {
+      out = ''
+    }
+    gitCache.set(key, out)
   }
+  return gitCache.get(key)
 }
 
 /** Records every gate decision so the Copilot evaluator can report which hooks fired. */
@@ -105,7 +118,11 @@ export function deny(hook, reason) {
   process.exit(2)
 }
 
+/** Thrown by allow() when pre-tool.mjs runs the hooks in one process: "this hook is done, run the next". */
+export const ALLOW = Symbol('allow')
+
 export function allow() {
+  if (globalThis.__hookChain) throw ALLOW
   process.stdout.write('{}')
   process.exit(0)
 }
@@ -134,7 +151,8 @@ export function verifyState() {
   }
   const started = last?.startedAt ? Date.parse(last.startedAt) : 0
   // A result from an earlier commit (or an earlier day) is stale even if it says PASSED.
-  const fresh = last?.result === 'PASSED' && started >= newestChange && last.head === git('rev-parse', 'HEAD')
+  // A -SkipClient run never checked the client, so it cannot certify the change either.
+  const fresh = last?.result === 'PASSED' && !last.skipClient && started >= newestChange && last.head === git('rev-parse', 'HEAD')
   return { changed, newestChange, last, fresh }
 }
 

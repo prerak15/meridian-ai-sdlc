@@ -26,33 +26,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node .claude/hooks/protect-paths.mjs",
-            "timeout": 10
-          },
-          {
-            "type": "command",
-            "command": "node .claude/hooks/no-credentials.mjs",
-            "timeout": 10
-          },
-          {
-            "type": "command",
-            "command": "node .claude/hooks/protect-tests.mjs",
-            "timeout": 10
-          },
-          {
-            "type": "command",
-            "command": "node .claude/hooks/approval-gate.mjs",
-            "timeout": 10
-          },
-          {
-            "type": "command",
-            "command": "node .claude/hooks/plan-sync.mjs",
-            "timeout": 10
-          },
-          {
-            "type": "command",
-            "command": "node .claude/hooks/push-gate.mjs",
-            "timeout": 10
+            "command": "node .claude/hooks/pre-tool.mjs",
+            "timeout": 20
           }
         ]
       }
