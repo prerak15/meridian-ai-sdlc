@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Copilot hook that records every agent event for the evaluator. Registered in .github/hooks/copilot-evaluator.json.
-// Usage (by VS Code Copilot): node tools/copilot-evaluator/hook-logger.mjs <HookEvent>   (event JSON on stdin)
+// Usage (by Copilot): node tools/copilot-evaluator/hook-logger.mjs <hookEvent>   (event JSON on stdin)
 // Writes .copilot-eval/logs/session-<sessionId>.jsonl. Never blocks, never fails the agent. Local only.
 import { appendFileSync, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -13,8 +13,9 @@ const trim = (value) => {
   return value
 }
 
-// VS Code hook events (PascalCase) → the canonical names the evaluators read. Older Copilot CLI names
-// (sessionStart, userPromptSubmitted, agentStop, …) pass through unchanged, so old logs stay readable.
+// Copilot's own event names (sessionStart, userPromptSubmitted, preToolUse, agentStop, …) are the canonical names
+// the evaluators read and pass through unchanged. The Claude-compatible PascalCase names that an older
+// registration used are mapped to them, so old logs stay readable.
 const CANONICAL = {
   SessionStart: 'sessionStart',
   UserPromptSubmit: 'userPromptSubmitted',

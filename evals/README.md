@@ -1,7 +1,6 @@
 # Agent evals (Stage 4 · Continuous evals) — run locally
 
-The agent's configuration — `AGENTS.md`/`CLAUDE.md`, `.github/skills/`, `.claude/agents/`, `.claude/settings.json`
-hooks, `REVIEW.md` — steers every AI change, so it is regression-tested like code. Each eval is a real task: a prompt plus
+The agent's configuration — `AGENTS.md`, `.github/skills/`, `.github/agents/`, `.github/hooks/`, `REVIEW.md` — steers every AI change, so it is regression-tested like code. Each eval is a real task: a prompt plus
 the checks that define acceptable (tests pass, lint clean, behaviour correct, **playbook followed** — measured by the
 Copilot evaluator with `--min-adherence`).
 
@@ -11,7 +10,7 @@ evals/check.mjs         runs one task's checks against the working tree → PASS
 ```
 
 ## When to run
-- Whenever CLAUDE.md, a skill, a subagent, a hook or REVIEW.md changes (gate the change on the pass rate).
+- Whenever AGENTS.md, a skill, a subagent, a hook or REVIEW.md changes (gate the change on the pass rate).
 - When you switch the Claude model in Copilot — run the same tasks with each model to compare.
 - After a defect escapes: write an eval for it so it stays fixed.
 

@@ -2,7 +2,7 @@
   "id": "eval-001-customer-occupation",
   "description": "Full Stage 1–5 run for a small end-to-end field addition (domain → migration → API → client).",
   "branch": "feat/EVAL-001-customer-occupation",
-  "prompt": "This is an agent eval: you act as product owner, engineer and reviewer, so you may accept your own artifacts (record 'eval-runner' as the approver). Follow CLAUDE.md and the AI-native SDLC in docs/ai-sdlc/PLAYBOOK.md for this change: customers need an optional Occupation (max 100 characters) captured on create and update, shown on the customer detail screen and editable in the customer form. Use change id EVAL-001: write intent/EVAL-001-customer-occupation/intent.md, then spec.md, then plan.md, then implement test-first with a new EF migration named AddCustomerOccupation, verify, run the verifier and reviewer subagents, and commit locally. Do not push.",
+  "prompt": "This is an agent eval: you act as product owner, engineer and reviewer, so you may accept your own artifacts (record 'eval-runner' as the approver). Follow AGENTS.md and the AI-native SDLC in docs/ai-sdlc/PLAYBOOK.md for this change: customers need an optional Occupation (max 100 characters) captured on create and update, shown on the customer detail screen and editable in the customer form. Use change id EVAL-001: write intent/EVAL-001-customer-occupation/intent.md, then spec.md, then plan.md, then implement test-first with a new EF migration named AddCustomerOccupation, verify, run the verifier and reviewer subagents, and commit locally. Do not push.",
   "checks": [
     { "name": "build", "run": "dotnet build Meridian.slnx -v q" },
     { "name": "tests", "run": "dotnet test" },

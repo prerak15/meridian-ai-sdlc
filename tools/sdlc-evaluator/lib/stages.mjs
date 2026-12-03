@@ -35,9 +35,9 @@ const fromCases = (hooks, hook) => {
 }
 
 const fromAgent = (agents, id) => {
-  const a = agents.find((x) => x.id === id)
-  const r = rollup(a?.checks ?? [check('x', 'x', FAIL)])
-  return check(`agent:${id}`, `Subagent ${id} is well-formed`, r.status, a ? `${r.pass}/${r.total} checks` : 'not found')
+  const list = agents.filter((x) => x.id === id)
+  const r = rollup(list.length ? list.flatMap((a) => a.checks) : [check('x', 'x', FAIL)])
+  return check(`agent:${id}`, `Subagent ${id} is well-formed`, r.status, list.length ? `${r.pass}/${r.total} checks (${list.map((a) => a.host).join(' + ')})` : 'not found')
 }
 
 const fromStep = (timing, id, title) => {
@@ -117,7 +117,7 @@ export function evaluateStages(root, { hooks, agents, timing }) {
     {
       id: 3,
       name: 'Build',
-      play: 'Plan mode · CLAUDE.md · skills · hooks · subagents · auto mode',
+      play: 'Plan mode · AGENTS.md (the playbook\'s CLAUDE.md) · skills · hooks · subagents · auto mode',
       checks: [
         skillCheck(root, 'write-plan'),
         templateCheck(root, 'plan.md', ['Files that change', 'Order of work', 'Tests that prove it', 'Risks', 'Alternatives considered', 'Proof of done']),
@@ -127,9 +127,17 @@ export function evaluateStages(root, { hooks, agents, timing }) {
           const lines = (agentsMd ?? '').split('\n').length
           return check('claude-md', 'AGENTS.md (CLAUDE.md) has the five sections and stays under a page', !agentsMd ? FAIL : missing.length ? FAIL : lines > 70 ? WARN : PASS, !agentsMd ? 'missing' : missing.length ? `missing: ${missing.join(', ')}` : `${lines} lines`)
         })(),
-        check('claude-import', 'CLAUDE.md imports AGENTS.md (one source for Claude Code and Copilot)', /@AGENTS\.md/.test(claudeMd ?? '') ? PASS : FAIL),
-        check('cross-platform', 'AGENTS.md gives commands for Windows and macOS/Linux', /verify\.ps1/.test(agentsMd ?? '') && /verify\.sh/.test(agentsMd ?? '') ? PASS : WARN),
-        check('copilot-config', 'VS Code loads AGENTS.md, CLAUDE.md and hooks for Copilot', vscode && vscode['chat.useAgentsMdFile'] && vscode['chat.useClaudeMdFile'] && vscode['chat.useHooks'] ? PASS : vscode ? FAIL : WARN, vscode ? '' : '.vscode/settings.json missing or unparseable'),
+        // Claude Code wiring is optional (a local branch may add it); where it exists it must read the same AGENTS.md.
+        claudeMd || existsSync(join(root, '.claude'))
+          ? check('claude-import', 'CLAUDE.md imports AGENTS.md (one source for Claude Code and Copilot)', /@AGENTS\.md/.test(claudeMd ?? '') ? PASS : FAIL)
+          : check('claude-import', 'CLAUDE.md imports AGENTS.md', SKIP, 'no Claude Code wiring on this branch (Copilot reads AGENTS.md)'),
+        (() => {
+          // Every script family this checkout ships (.ps1 always; .sh where a branch adds it) must be in AGENTS.md.
+          const families = ['ps1', 'sh'].filter((ext) => existsSync(join(root, `scripts/verify.${ext}`)))
+          const missing = families.filter((ext) => !new RegExp(`\\.${ext}\\b`).test(agentsMd ?? ''))
+          return check('agents-md-commands', 'AGENTS.md gives the commands for the scripts in this checkout', families.length && !missing.length ? PASS : WARN, missing.length ? `no .${missing.join(', .')} commands` : families.map((e) => `.${e}`).join(' + '))
+        })(),
+        check('copilot-config', 'Copilot hooks are on (chat.useHooks) and registered in .github/hooks', vscode && vscode['chat.useHooks'] && hooks.registered.some((h) => h.host === 'Copilot' && h.name === 'pre-tool') ? PASS : vscode ? FAIL : WARN, vscode ? '' : '.vscode/settings.json missing or unparseable'),
         check('auto-mode', 'Auto mode: safe inner-loop commands auto-approved, publishing not', vscode?.['chat.tools.terminal.autoApprove']?.['dotnet test'] && vscode['chat.tools.terminal.autoApprove']['/^git push\\b/'] === false ? PASS : WARN),
         fromCases(hooks, 'protect-paths'),
         fromCases(hooks, 'no-credentials'),
@@ -145,7 +153,7 @@ export function evaluateStages(root, { hooks, agents, timing }) {
       name: 'Test',
       play: 'Feedback loop · continuous evals · browser checks',
       checks: [
-        check('verify-script', `One-command feedback loop exists for this OS (${verifyScript})`, isExecutable(join(root, verifyScript)) ? PASS : FAIL, isWin ? '' : 'executable bit checked'),
+        check('verify-script', `One-command feedback loop exists for this OS (${verifyScript})`, isExecutable(join(root, verifyScript)) ? PASS : FAIL, existsSync(join(root, verifyScript)) ? (isWin ? '' : 'executable bit checked') : `${verifyScript} is not in this checkout (scripts: ${['ps1', 'sh'].filter((e) => existsSync(join(root, `scripts/verify.${e}`))).map((e) => `verify.${e}`).join(', ') || 'none'})`),
         fromStep(timing, 'dotnet-test', '.NET tests pass (unit, integration, architecture)'),
         fromStep(timing, 'ef-pending', 'EF model has no pending changes'),
         fromStep(timing, 'client-typecheck', 'Client typecheck passes'),

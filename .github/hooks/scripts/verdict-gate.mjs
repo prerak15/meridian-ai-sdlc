@@ -7,8 +7,10 @@ import { allow, block, lastAssistantText, readEvent, record, verifyState } from 
 const { event } = readEvent()
 if (event.stop_hook_active === true || event.stopHookActive === true) allow()
 
-const agent = String(event.agent_type ?? event.agentType ?? event.subagent_type ?? event.subagentType ?? event.agent_name ?? event.agentName ?? '').toLowerCase()
-if (!/\b(verifier|reviewer)\b/.test(agent)) allow()
+// Copilot's subagentStop sends agentType "custom" and the agent in agentName; Claude Code sends agent_type.
+const names = [event.agentName, event.agent_name, event.agent_type, event.agentType, event.subagent_type, event.subagentType]
+const agent = names.map((n) => String(n ?? '').toLowerCase()).find((n) => /\b(verifier|reviewer)\b/.test(n))
+if (!agent) allow()
 
 const text = lastAssistantText(event)
 if (text === null) {
@@ -20,7 +22,7 @@ const verdict = /^\W*VERDICT:\s*(PASS|FAIL|BLOCKED)\b/im.exec(text)?.[1]?.toUppe
 if (!verdict) {
   block(
     'verdict-gate',
-    'SubagentStop',
+    'subagentStop',
     `The ${agent} must end with a verdict line: "VERDICT: PASS", "VERDICT: FAIL — <why>" or "VERDICT: BLOCKED — <why>". ` +
       'Ending your turn returns to the caller, so you cannot wait for a background command or a notification. ' +
       'Run what is left in the foreground now and finish with the verdict, or report VERDICT: BLOCKED with what stopped you.',
@@ -32,7 +34,7 @@ if (agent.includes('verifier') && verdict === 'PASS') {
   if (!v.fresh) {
     block(
       'verdict-gate',
-      'SubagentStop',
+      'subagentStop',
       `VERDICT: PASS is not backed by .copilot-eval/verify/last.json (${v.last ? `${v.last.result}, started ${v.last.startedAt}` : 'no run recorded'}` +
         `${v.changed.length ? `; ${v.changed.length} code file(s) changed since` : ''}). Run the verify script in the foreground and report what last.json says.`,
     )

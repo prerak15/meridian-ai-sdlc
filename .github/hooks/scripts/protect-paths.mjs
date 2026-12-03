@@ -11,7 +11,8 @@ const rules = [
   [/(^|\/)client\/package\.json$/, 'Client dependencies are owned by the platform team. Ask a human to add or change packages.'],
   [/\.csproj$/, 'Project files (package references, build settings) are owned by the platform team. Ask a human.'],
   [/(^|\/)\.env(\..+)?$|(^|\/)secrets?\.json$/i, 'Secret files are off-limits.'],
-  [/^\.claude\/(settings(\.local)?\.json|hooks\/)/, 'Hooks and agent settings are governance controls; changes go through human review.'],
+  // Every place Copilot reads hooks from: .github/hooks/*.json, .github/copilot/settings*.json and .claude/settings*.json.
+  [/^\.github\/(hooks\/|copilot\/settings)|^\.claude\/(settings|hooks\/)/, 'Hooks and agent settings are governance controls; changes go through human review.'],
 ]
 for (const path of e.filePaths.map(relativePath)) {
   for (const [re, reason] of rules) if (re.test(path)) deny('protect-paths', `${path}: ${reason}`)

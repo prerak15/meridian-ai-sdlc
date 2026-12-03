@@ -1,11 +1,11 @@
-// Stage 4 · Completion gate on Stop. The agent may not end its turn with uncommitted code changes that the
+// Stage 4 · Completion gate on agentStop (Stop). The agent may not end its turn with uncommitted code changes that the
 // one-command check has not passed since the last edit, and may not end a turn silently. The verdict comes from
 // .copilot-eval/verify/last.json (written by scripts/verify.*), not from the model's reading of a terminal.
 // To avoid trapping the agent, the gate blocks at most twice for the same state; after that it lets the turn end
 // (the agent must then say plainly that verification is not green).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { allow, block, readEvent, record, repoRoot, verifyState } from './lib.mjs'
+import { allow, block, readEvent, record, repoRoot, verifyCommand, verifyState } from './lib.mjs'
 
 const { event } = readEvent()
 if (event.stop_hook_active === true || event.stopHookActive === true) allow()
@@ -20,7 +20,7 @@ if (typeof said === 'string' && said.trim() === '') {
 
 const v = verifyState()
 if (v.changed.length > 0 && !v.fresh) {
-  const verify = process.platform === 'win32' ? 'powershell -ExecutionPolicy Bypass -File .\\scripts\\verify.ps1' : './scripts/verify.sh'
+  const verify = verifyCommand()
   const why =
     v.last?.result === 'RUNNING'
       ? `a verify run (pid ${v.last.pid}) is still running. Do not end your turn to "wait for a notification": nothing will wake you. Read .copilot-eval/verify/last.json until it shows PASSED or FAILED`

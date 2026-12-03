@@ -1,11 +1,10 @@
 {
   // ---- GitHub Copilot + Claude models: load the playbook configuration ----
-  // CLAUDE.md content is read from AGENTS.md; subagents from .claude/agents; hooks from .claude/settings.json;
-  // skills from .github/skills; MCP servers from .mcp.json.
+  // Copilot reads its configuration natively: AGENTS.md (instructions), .github/agents/*.agent.md (subagents),
+  // .github/hooks/*.json (hooks), .github/skills/ (skills) and .mcp.json (MCP servers).
+  // chat.useHooks is also a user setting: if hooks do not fire, check it is on there and the folder is trusted.
   "chat.useAgentsMdFile": true,
-  "chat.useClaudeMdFile": true,
   "chat.useHooks": true,
-  "chat.useClaudeHooks": true,
   "chat.hooks.showWarnings": true,
 
   // Stage 3 "auto mode": once the plan is approved, the safe inner loop runs without a per-command prompt.
@@ -19,10 +18,7 @@
     "npm --prefix client test": true,
     "powershell -ExecutionPolicy Bypass -File .\\scripts\\verify.ps1": true,
     ".\\scripts\\verify.ps1": true,
-    "./scripts/verify.sh": true,
     "powershell -ExecutionPolicy Bypass -File .\\scripts\\app.ps1": true,
-    "./scripts/app.sh": true,
-    "bash scripts/verify.sh": true,
     "/^git (status|diff|log|show|add|commit)\\b/": true,
     // Read-only inspection: an approval prompt here stalls the agent until someone clicks it.
     "/^git --no-pager (status|diff|log|show)\\b/": true,
@@ -49,7 +45,6 @@
 
   // ---- Windows terminal: Windows PowerShell 5.1 (no PowerShell 7 required) ----
   "terminal.integrated.defaultProfile.windows": "Windows PowerShell",
-  // macOS/Linux use the .sh scripts from the default shell (zsh/bash).
   "files.eol": "\n",
   "files.exclude": { "**/bin": true, "**/obj": true }
 }

@@ -122,10 +122,11 @@ export function gatherRepo({ root, base = 'main', change } = {}) {
         .filter((d) => existsSync(join(skillsDir, d, 'SKILL.md')))
         .map((d) => ({ name: d, ...frontmatter(read(join(skillsDir, d, 'SKILL.md'))) }))
     : []
-  const agentsDir = join(root, '.claude', 'agents')
+  // Copilot custom agents (.github/agents/<name>.agent.md).
+  const agentsDir = join(root, '.github', 'agents')
   const availableAgents = existsSync(agentsDir)
     ? readdirSync(agentsDir)
-        .filter((f) => f.endsWith('.md'))
+        .filter((f) => f.endsWith('.agent.md'))
         .map((f) => ({ file: f, ...frontmatter(read(join(agentsDir, f))) }))
     : []
 
@@ -148,7 +149,7 @@ export function gatherRepo({ root, base = 'main', change } = {}) {
     config: {
       agentsMd: existsSync(join(root, 'AGENTS.md')),
       claudeMd: existsSync(join(root, 'CLAUDE.md')),
-      hooks: existsSync(join(root, '.claude', 'settings.json')),
+      hooks: existsSync(join(root, '.github', 'hooks', 'sdlc-gates.json')),
       evaluatorHooks: existsSync(join(root, '.github', 'hooks', 'copilot-evaluator.json')),
       mcp: existsSync(join(root, '.mcp.json')),
       review: existsSync(join(root, 'REVIEW.md')),

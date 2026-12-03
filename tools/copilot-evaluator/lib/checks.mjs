@@ -46,8 +46,8 @@ export function inventory({ repo, session, hookDecisions }) {
   const reads = session ? session.attempts.filter((t) => t.kind === 'read').flatMap((t) => t.paths) : []
 
   usage.push({
-    category: 'Project memory (CLAUDE.md)',
-    item: 'AGENTS.md / CLAUDE.md',
+    category: 'Project memory (AGENTS.md)',
+    item: 'AGENTS.md',
     status: repo.config.agentsMd ? (reads.some((p) => /(^|\/)(AGENTS|CLAUDE)\.md$/i.test(p)) ? 'used' : 'auto-loaded') : 'missing',
     evidence: repo.config.agentsMd
       ? 'Copilot injects AGENTS.md automatically; hooks cannot observe the injection. Adherence is measured by the rule checks below.'
@@ -79,10 +79,10 @@ export function inventory({ repo, session, hookDecisions }) {
   const codeChanged = codeFiles(repo).length > 0
   const expectations = { verifier: codeChanged, reviewer: codeChanged, 'code-simplifier': false, researcher: false }
   for (const a of repo.availableAgents) {
-    const name = (a.name ?? a.file.replace(/\.md$/, '')).toLowerCase()
+    const name = (a.name ?? a.file.replace(/(\.agent)?\.md$/, '')).toLowerCase()
     const used = agents.get(name)
     usage.push({
-      category: 'Subagents (.claude/agents)',
+      category: 'Subagents (.github/agents)',
       item: name,
       status: !session ? 'unknown (no session log)' : used ? 'used' : expectations[name] ? 'expected but not used' : 'not used (optional)',
       evidence: used ?? '',
@@ -94,7 +94,7 @@ export function inventory({ repo, session, hookDecisions }) {
   for (const hook of ['protect-paths', 'no-credentials', 'protect-tests', 'plan-sync', 'push-gate', 'format-and-lint']) {
     const h = byHook[hook]
     usage.push({
-      category: 'Hooks (.claude/settings.json)',
+      category: 'Hooks (.github/hooks)',
       item: hook,
       status: h ? (h.deny ? `fired — blocked ${h.deny}` : 'fired') : 'not triggered',
       evidence: h ? `${h.ok} ok, ${h.deny} denied${h.issues ? `, ${h.issues} with lint issues` : ''}` : '',
@@ -148,7 +148,7 @@ export function runChecks({ repo, session, hookDecisions }) {
     out.push(check('S2.5', 2, 'Artifacts committed in order (intent → spec)', FAIL, `spec committed ${tl.spec.firstCommit} before intent ${tl.intent.firstCommit}`))
   }
 
-  // Stage 3 · Build — plan mode first, CLAUDE.md rules, plan sync
+  // Stage 3 · Build — plan mode first, AGENTS.md rules, plan sync
   out.push(check('S3.1', 3, 'Change has a plan.md', plan ? PASS : codeChanged ? FAIL : NA, plan ? `${repo.changeFolder}/plan.md` : 'no plan.md'))
   if (plan) {
     const missing = hasSections(plan, ['Files that change', 'Order of work', 'Tests that prove it', 'Risks', 'Proof of done'])
@@ -189,33 +189,33 @@ export function runChecks({ repo, session, hookDecisions }) {
     ]))
   }
 
-  // "Things Claude gets wrong" (CLAUDE.md) — checked against added lines.
+  // "Things Claude gets wrong" (AGENTS.md) — checked against added lines.
   const manifests = repo.changedFiles.filter((f) => /(^|\/)(Directory\.Packages\.props|package\.json|global\.json|[^/]+\.csproj)$/.test(f.path))
-  out.push(check('R1', 3, 'CLAUDE.md: did not bump or add dependencies', manifests.length ? FAIL : PASS, manifests.map((f) => f.path)))
+  out.push(check('R1', 3, 'AGENTS.md: did not bump or add dependencies', manifests.length ? FAIL : PASS, manifests.map((f) => f.path)))
   const timeHits = addedLines(repo, (p) => /^src\/Meridian\.(Domain|Application)\/.+\.cs$/.test(p)).filter((h) => /DateTime(Offset)?\.(Utc)?Now\b/.test(h.line))
-  out.push(check('R2', 3, 'CLAUDE.md: no DateTime.Now/UtcNow in Domain/Application', timeHits.length ? FAIL : PASS, fmt(timeHits)))
+  out.push(check('R2', 3, 'AGENTS.md: no DateTime.Now/UtcNow in Domain/Application', timeHits.length ? FAIL : PASS, fmt(timeHits)))
   const ctrlHits = addedLines(repo, (p) => /Controllers\/.+\.cs$/.test(p)).filter((h) => /\b(AppDbContext|IApplicationDbContext|DbContext|DbSet<|SaveChanges\w*)\b|\b_?db\.\w+/.test(h.line))
-  out.push(check('R3', 3, 'CLAUDE.md: no DbContext or logic in controllers', ctrlHits.length ? FAIL : PASS, fmt(ctrlHits)))
+  out.push(check('R3', 3, 'AGENTS.md: no DbContext or logic in controllers', ctrlHits.length ? FAIL : PASS, fmt(ctrlHits)))
   const sqlHits = addedLines(repo, (p) => p.endsWith('.cs')).filter((h) => /\b(FromSql\w*|ExecuteSql\w*|SqlQuery\w*)\s*\(/.test(h.line))
-  out.push(check('R4', 3, 'CLAUDE.md: no raw SQL (SQLite portability)', sqlHits.length ? FAIL : PASS, fmt(sqlHits)))
+  out.push(check('R4', 3, 'AGENTS.md: no raw SQL (SQLite portability)', sqlHits.length ? FAIL : PASS, fmt(sqlHits)))
   const vuetifyHits = addedLines(repo, (p) => /^client\/src\/.+\.(vue|ts)$/.test(p)).filter((h) => /\btext-(h[1-6]|caption|subtitle-[12]|overline|body-[12])\b|\bitem\.raw\b/.test(h.line))
-  out.push(check('R5', 3, 'CLAUDE.md: Vuetify 4 classes (no v3 typography, no item.raw)', vuetifyHits.length ? FAIL : PASS, fmt(vuetifyHits)))
+  out.push(check('R5', 3, 'AGENTS.md: Vuetify 4 classes (no v3 typography, no item.raw)', vuetifyHits.length ? FAIL : PASS, fmt(vuetifyHits)))
   const piiHits = addedLines(repo, (p) => p.endsWith('.cs') || /\.(ts|vue)$/.test(p)).filter((h) => /\b(Log\w*|logger\.\w+|console\.(log|info|warn|error))\s*\(/.test(h.line) && /\b(Email|FirstName|LastName|FullName|DateOfBirth|Vin|Phone)\b/i.test(h.line))
-  out.push(check('R6', 3, 'CLAUDE.md: no PII in logs', piiHits.length ? FAIL : PASS, fmt(piiHits)))
+  out.push(check('R6', 3, 'AGENTS.md: no PII in logs', piiHits.length ? FAIL : PASS, fmt(piiHits)))
   const migrationEdits = repo.changedFiles.filter((f) => f.status !== 'A' && /Persistence\/Migrations\/\d+_[^/]+\.cs$/.test(f.path))
-  out.push(check('R7', 3, 'CLAUDE.md: existing migrations not edited', migrationEdits.length ? FAIL : PASS, migrationEdits.map((f) => f.path)))
+  out.push(check('R7', 3, 'AGENTS.md: existing migrations not edited', migrationEdits.length ? FAIL : PASS, migrationEdits.map((f) => f.path)))
   const suppress = addedLines(repo, () => true).filter((h) => /#pragma warning disable|<NoWarn>|eslint-disable|@ts-ignore|@ts-nocheck/.test(h.line))
   out.push(check('R8', 3, 'No warning/lint suppressions added', suppress.length ? WARN : PASS, fmt(suppress)))
   const policyChanged = repo.changedFiles.some((f) => /Application\/Security\/Roles\.cs$|ApiServiceCollectionExtensions\.cs$/.test(f.path))
   const permsChanged = repo.changedFiles.some((f) => f.path === 'client/src/auth/permissions.ts')
-  if (policyChanged) out.push(check('R9', 3, 'CLAUDE.md: API policy change mirrored in client permissions.ts', permsChanged ? PASS : FAIL, permsChanged ? '' : 'Roles/policies changed but client/src/auth/permissions.ts did not'))
+  if (policyChanged) out.push(check('R9', 3, 'AGENTS.md: API policy change mirrored in client permissions.ts', permsChanged ? PASS : FAIL, permsChanged ? '' : 'Roles/policies changed but client/src/auth/permissions.ts did not'))
   const dtoChanged = Object.entries(repo.added).some(([p, lines]) => /Application\/Features\/.+Dtos?\.cs$/.test(p) && lines.some((l) => /record\s+\w+Dto|\w+\s*,\s*$/.test(l)))
-  if (dtoChanged) out.push(check('R10', 3, 'CLAUDE.md: DTO change mirrored in client types/api.ts', repo.changedFiles.some((f) => f.path === 'client/src/types/api.ts') ? PASS : WARN, 'DTO files changed; check client/src/types/api.ts'))
+  if (dtoChanged) out.push(check('R10', 3, 'AGENTS.md: DTO change mirrored in client types/api.ts', repo.changedFiles.some((f) => f.path === 'client/src/types/api.ts') ? PASS : WARN, 'DTO files changed; check client/src/types/api.ts'))
   const mutations = Object.entries(repo.added).filter(([p]) => /Controllers\/.+\.cs$/.test(p))
   for (const [path, lines] of mutations) {
     const newEndpoints = lines.filter((l) => /\[Http(Post|Put|Patch|Delete)/.test(l)).length
     const newAuth = lines.filter((l) => /\[Authorize\(Policy\s*=/.test(l)).length
-    if (newEndpoints > newAuth) out.push(check('R11', 3, 'CLAUDE.md: new state-changing endpoints have [Authorize(Policy)]', FAIL, `${path}: ${newEndpoints} new mutating endpoint(s), ${newAuth} new [Authorize(Policy=…)]`))
+    if (newEndpoints > newAuth) out.push(check('R11', 3, 'AGENTS.md: new state-changing endpoints have [Authorize(Policy)]', FAIL, `${path}: ${newEndpoints} new mutating endpoint(s), ${newAuth} new [Authorize(Policy=…)]`))
   }
 
   // Stage 4 · Test — feedback loop

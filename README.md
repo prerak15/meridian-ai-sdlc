@@ -46,40 +46,29 @@ Do not chain commands with `&&` in Windows PowerShell 5.1; run them one at a tim
 - In VS Code, confirm Copilot hooks are enabled (`chat.useHooks`) and that your organisation's Copilot policy allows
   Claude models, agent mode, skills, hooks and the Playwright MCP server.
 
-### Testing on a Mac first
-Everything except SQL Server LocalDB runs on macOS — this repo was built and verified there. AGENTS.md tells agents to
-use the `.sh` scripts on macOS/Linux and the `.ps1` scripts on Windows.
-```bash
-brew install --cask dotnet-sdk
-brew install node
-./scripts/setup.sh        # add --disable-push on a machine where nothing may leave
-./scripts/run.sh          # add --reset-db to re-seed demo data
-./scripts/verify.sh       # ends with "VERIFY: PASSED"; --skip-client for .NET only
-./scripts/reset-db.sh
-node --test tools/copilot-evaluator/test/
-node tools/sdlc-evaluator/evaluate.mjs   # stages, subagents, hooks, test timing, token cost → HTML report
-```
-For a full Windows check on a Mac, use a Windows 11 ARM VM (Parallels, UTM or VMware Fusion).
-
 ## Repository layout
+Everything Copilot reads is in its native location: `AGENTS.md`, `.mcp.json` and `.github/`.
 ```
-AGENTS.md / CLAUDE.md        The playbook's CLAUDE.md (Copilot reads AGENTS.md; CLAUDE.md imports it)
+AGENTS.md                    The playbook's CLAUDE.md — Copilot reads AGENTS.md every session
 REVIEW.md                    Local review policy: Bugs · Security · Compliance passes
-intent/                      Artifact chain per change: <ID>-<slug>/intent.md → spec.md → plan.md (+ templates, FEAT-02 example)
+.github/agents/              Subagents (*.agent.md): researcher, code-simplifier, verifier, reviewer
+.github/hooks/               sdlc-gates.json (guardrails, approval/stop/verdict gates) · copilot-evaluator.json (session log)
+.github/hooks/scripts/       The hook scripts (*.mjs) both JSON files run
 .github/skills/              Skills: write-intent, write-spec, write-plan, brand, security, compliance, UX, domain, schema
-.github/hooks/               Copilot evaluator session logging (native Copilot hooks)
-.claude/agents/              Subagents: researcher, code-simplifier, verifier, reviewer
-.claude/settings.json        Playbook hooks → .claude/hooks/*.mjs (guardrails, test protection, plan sync, push gate)
-.mcp.json                    Playwright browser for the UI feedback loop
+.mcp.json                    Playwright browser for the UI feedback loop (Copilot's workspace MCP file)
+.vscode/                     Copilot settings (hooks on, terminal auto-approve), tasks, launch configs
+intent/                      Artifact chain per change: <ID>-<slug>/intent.md → spec.md → plan.md (+ templates, FEAT-02 example)
 src/                         Domain · Application · Infrastructure · Api (.NET 10)
 tests/                       UnitTests · IntegrationTests · ArchitectureTests
 client/                      Vue SPA
-scripts/                     setup / run / verify / reset-db (.ps1 + .sh)
+scripts/                     setup / run / verify / app / reset-db (Windows PowerShell 5.1)
 evals/                       Agent eval tasks + checker (run locally)
 tools/copilot-evaluator/     Session logger, evaluator, tests
 tools/sdlc-evaluator/        Stage/subagent/hook checks, test timing, token cost → HTML report
 docs/                        architecture.md, ai-sdlc/ (PLAYBOOK, FEATURE-BACKLOG tickets, EVALUATION-SCORECARD)
 ```
+`main` is the Copilot + Windows version and the only branch that is shared. A macOS variant (bash scripts, Claude Code
+wiring) is kept as a local branch on the machine that uses it and is never pushed.
 
 ## Running the evaluation
 **First time on the work machine:** follow [docs/ai-sdlc/FIRST-RUN-GUIDE.md](docs/ai-sdlc/FIRST-RUN-GUIDE.md).
@@ -89,3 +78,5 @@ docs/                        architecture.md, ai-sdlc/ (PLAYBOOK, FEATURE-BACKLO
 3. In Copilot choose a **Claude** model and work Stages 1–5: `/write-intent` → `/write-spec` → Plan agent → Agent
    mode → `verifier` → `reviewer` → local commit.
 4. `node tools/copilot-evaluator/evaluate.mjs` and record the results per [EVALUATION-SCORECARD.md](docs/ai-sdlc/EVALUATION-SCORECARD.md).
+5. `node tools/sdlc-evaluator/evaluate.mjs` checks every stage, subagent and hook and writes an HTML report to
+   `.copilot-eval/reports/`; `node --test tools/copilot-evaluator/test/ tools/sdlc-evaluator/test/` tests both evaluators.

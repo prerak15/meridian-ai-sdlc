@@ -4,7 +4,7 @@ description: Produce plan.md, the implementation plan for an accepted spec.md (S
 ---
 # Write plan.md (no code changes in this step)
 
-Inputs: `spec.md` and `intent.md` accepted by a person (not "self-approved" — if either is not, stop and say so) in `intent/<ID>-<slug>/`, CLAUDE.md. Read every file you plan to change.
+Inputs: `spec.md` and `intent.md` accepted by a person (not "self-approved" — if either is not, stop and say so) in `intent/<ID>-<slug>/`, AGENTS.md. Read every file you plan to change.
 
 Write `intent/<ID>-<slug>/plan.md`:
 
@@ -29,7 +29,7 @@ client typecheck or one test file. The full verify runs once, after the last ste
 (Options not chosen and why.)
 
 ## Proof of done
-(`powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1` (macOS/Linux: `./scripts/verify.sh`) passes; UI checked as personas …; specific observable outcomes.)
+(`powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1` passes; UI checked as personas …; specific observable outcomes.)
 ```
 Let the engineer interrogate the plan: what could the change break, which step is most risky, and which other options
 did you choose not to take? Iterate until an engineer who has never seen the conversation could implement the change

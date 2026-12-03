@@ -36,19 +36,7 @@
         "-File",
         "scripts\\verify.ps1"
       ],
-      "group": "test",
-      "osx": {
-        "command": "bash",
-        "args": [
-          "scripts/verify.sh"
-        ]
-      },
-      "linux": {
-        "command": "bash",
-        "args": [
-          "scripts/verify.sh"
-        ]
-      }
+      "group": "test"
     },
     {
       "label": "run api",

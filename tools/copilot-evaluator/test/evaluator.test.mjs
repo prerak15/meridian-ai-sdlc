@@ -75,7 +75,7 @@ test('extracts planned files from plan.md', () => {
   assert.deepEqual(plannedFiles(plan), ['src/Meridian.Api/Controllers/PoliciesController.cs', 'PolicyTests.cs'])
 })
 
-test('flags code written without an approved plan, missing tests, and CLAUDE.md rule breaches', () => {
+test('flags code written without an approved plan, missing tests, and AGENTS.md rule breaches', () => {
   const repo = baseRepo({
     changedFiles: [
       { status: 'M', path: 'src/Meridian.Api/Controllers/PoliciesController.cs' },

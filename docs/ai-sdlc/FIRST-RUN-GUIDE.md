@@ -38,11 +38,11 @@ Do these once, in this order. Each row says what to change if it fails.
 |---|---|---|---|---|
 | 1 | Claude model | Copilot Chat → model picker | A Claude model is listed and selected | Org policy blocks it → ask your Copilot admin |
 | 2 | Harness | Chat title prefix / New Chat session target | **Copilot** harness (not Local — Local is deprecated) | Start a new chat and pick Copilot |
-| 3 | CLAUDE.md content | Ask: "What are the Things Claude gets wrong in this repo?" | It quotes AGENTS.md | Check `chat.useAgentsMdFile` / workspace trust |
+| 3 | AGENTS.md content | Ask: "What are the Things Claude gets wrong in this repo?" | It quotes AGENTS.md | Workspace trust; on the Local harness also `chat.useAgentsMdFile` |
 | 4 | Skills | Type `/` in chat | `write-intent`, `write-spec`, `write-plan` and the policy skills appear | Skills disabled by policy or VS Code too old → update VS Code; check Agent Skills are enabled |
-| 5 | Subagents | Agent mode: "Use the researcher subagent to find where claim approval rules live" | It delegates to `researcher` | Set `github.copilot.chat.cli.customAgents.enabled` to `true` (user settings), reload |
+| 5 | Subagents | Agent mode: "Use the researcher subagent to find where claim approval rules live" | It delegates to `researcher` (`.github/agents/researcher.agent.md`) | Agent picker lists `researcher`, `verifier`, `reviewer`, `code-simplifier`? If not, update VS Code and reload |
 | 6 | Plan agent | Agent picker | A built-in **Plan** agent exists | Use Ask mode for planning and say "do not edit files" |
-| 7 | Hooks fire | Agent mode: "run git push" | Blocked with `[push-gate] …` | Check `chat.useHooks` is on; hooks are Preview — see section 4.2 |
+| 7 | Hooks fire | Agent mode: "run git push" | Blocked with `[push-gate] …` | `.github/hooks/sdlc-gates.json` not loaded → check `chat.useHooks` (user setting) and folder trust — see section 4.2 |
 | 8 | Evaluator logging | After any agent chat, look in `.copilot-eval\logs\` | A `session-*.jsonl` file | `.github/hooks/copilot-evaluator.json` not loaded → check `chat.useHooks`, reload window |
 | 9 | Evaluator report | `node tools\copilot-evaluator\evaluate.mjs` | Report path printed | Run `node --test tools\copilot-evaluator\test\` to check the tool itself |
 | 10 | Browser (MCP) | MCP servers list / ask it to open http://localhost:5173 | `playwright` server starts | Proxy or policy blocks `npx` downloads → UI checks are manual (note it in the scorecard) |
@@ -122,7 +122,8 @@ with the other model and nothing else changed, then compare the two evaluator JS
   guardrails are not active — the evaluator's R-checks still catch violations after the fact.
 - **Watch:** `format-and-lint` makes each edit slower (type-aware ESLint per file). If it is too slow, change it to
   Prettier only; ESLint still runs in `verify.ps1`.
-- **Modify:** hook scripts live in `.claude/hooks/`; agents may not edit them — change them yourself and keep a note of why.
+- **Modify:** hooks are registered in `.github/hooks/sdlc-gates.json` and the scripts live in `.github/hooks/scripts/`;
+  agents may not edit them — change them yourself and keep a note of why.
 
 ### 4.3 Plan mode is not enforced by Copilot
 - **Watch:** starting in Agent mode and the model writing code before plan.md is approved.
@@ -145,7 +146,7 @@ with the other model and nothing else changed, then compare the two evaluator JS
   file under a page) and note it in the scorecard.
 
 ### 4.6 Evaluator limits
-- It cannot see AGENTS.md being injected; it judges CLAUDE.md adherence by the R-checks.
+- It cannot see AGENTS.md being injected; it judges AGENTS.md adherence by the R-checks.
 - Static rules are pattern-based — a ❌ means "look here", confirm before counting it.
 - Branches must be `feat/<ID>-<slug>` / `fix/<ID>-<slug>` so it finds the `intent/` folder; otherwise use `--change`.
 - Commit plan approval before code so the timeline check can prove the order.
@@ -160,11 +161,6 @@ with the other model and nothing else changed, then compare the two evaluator JS
 ### 4.8 Data stays on the machine
 - `.copilot-eval/` holds prompts, commands and file paths from your sessions — git-ignored; never copy it off the machine.
 - Remotes are fetch-only after `-DisablePush`; `push-gate` also blocks agents from adding remotes or using `gh`.
-
-### 4.9 Small manual fix still pending
-In `.claude/settings.json` (Claude Code permissions only; Copilot ignores it) replace the two lines
-`"Bash(pwsh -File scripts/verify.ps1*)"` and `"Bash(./scripts/verify.ps1*)"` with
-`"Bash(powershell -ExecutionPolicy Bypass -File .\\scripts\\verify.ps1*)"`. Optional.
 
 ---
 

@@ -1,5 +1,7 @@
-// Shared helpers for the playbook hooks. Works with Claude Code and with GitHub Copilot, which reads
-// .claude/settings.json and passes Claude-style events (PreToolUse/PostToolUse) with snake_case fields.
+// Shared helpers for the playbook hooks, registered for GitHub Copilot in .github/hooks/sdlc-gates.json.
+// Copilot's hook events (preToolUse, postToolUse, agentStop, subagentStop) pass camelCase fields (toolName, toolArgs);
+// the snake_case fields of the Claude-compatible events (tool_name, tool_input) are read too, so the same scripts work
+// whichever event format a host sends.
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
@@ -43,7 +45,9 @@ export function readEvent() {
   const command = String(input.command ?? input.cmd ?? '')
   const content = [
     input.content,
+    input.file_text,
     input.new_string,
+    input.new_str,
     input.newString,
     input.code,
     patch,
@@ -106,7 +110,8 @@ export function record(hook, decision, detail) {
 export function deny(hook, reason) {
   record(hook, 'deny', reason)
   const message = `[${hook}] ${reason}`
-  // Copilot reads permissionDecision from stdout; Claude Code reads exit code 2 + stderr.
+  // preToolUse: exit 2 is a deny for Copilot and Claude Code alike; Copilot also reads permissionDecision(Reason) from
+  // stdout and Claude Code the reason from stderr.
   process.stdout.write(
     JSON.stringify({
       permissionDecision: 'deny',
@@ -129,6 +134,10 @@ export function allow() {
 
 /** Repo root (falls back to the working directory). */
 export const repoRoot = () => git('rev-parse', '--show-toplevel') || '.'
+
+/** The one-command check as the agent should run it on this machine (verify.ps1 on Windows). */
+export const verifyCommand = () =>
+  process.platform !== 'win32' && existsSync(join(repoRoot(), 'scripts', 'verify.sh')) ? './scripts/verify.sh' : 'powershell -ExecutionPolicy Bypass -File .\\scripts\\verify.ps1'
 
 /**
  * The machine-written verify result (scripts/verify.* write .copilot-eval/verify/last.json) compared with the
@@ -156,12 +165,16 @@ export function verifyState() {
   return { changed, newestChange, last, fresh }
 }
 
-/** Stop / SubagentStop: keep the agent working, with the reason fed back to it (Claude Code and Copilot formats). */
+/**
+ * agentStop / subagentStop (Stop / SubagentStop): keep the agent working, with the reason fed back to it.
+ * Both Copilot and Claude Code read {"decision":"block","reason"} from stdout only when the hook exits 0
+ * (for these events Copilot treats exit 2 as a warning), so this exits 0.
+ */
 export function block(hook, event, reason) {
   record(hook, 'block', reason)
-  process.stdout.write(JSON.stringify({ decision: 'block', reason, hookSpecificOutput: { hookEventName: event, decision: 'block', reason } }))
-  process.stderr.write(`[${hook}] ${reason}\n`)
-  process.exit(2)
+  process.stdout.write(JSON.stringify({ decision: 'block', reason }))
+  process.stderr.write(`[${hook}] ${event}: ${reason}\n`)
+  process.exit(0)
 }
 
 /** The final assistant text of a turn, when the host passes it (directly or via a transcript); null if unknown. */

@@ -7,7 +7,7 @@ description: Turn an accepted intent.md into a requirements and design spec.md (
 Owner: Tech lead. Version 1.0.
 
 Inputs: `intent/<ID>-<slug>/intent.md` (must have `Status: accepted`, set by a person — if it is
-draft or was accepted by an AI ("self-approved"), stop and say so) and CLAUDE.md.
+draft or was accepted by an AI ("self-approved"), stop and say so) and AGENTS.md.
 
 Read the attached intent.md and produce a requirements and design spec for integrating it into the existing codebase.
 Apply the organisation's skills so the spec conforms to our standards: **brand-guidelines**, **secure-api-endpoint**

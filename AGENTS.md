@@ -1,21 +1,20 @@
 # Meridian Policy & Claims
 
-This is the project's CLAUDE.md (GitHub Copilot reads it as AGENTS.md; `CLAUDE.md` imports this file). Keep it under a
-page. When Claude makes a mistake twice, the correction goes into "Things Claude gets wrong".
+The playbook's CLAUDE.md for this repo: GitHub Copilot reads AGENTS.md every session. Agents, hooks and skills live
+in `.github/`. Keep it under a page. When Claude makes a mistake twice, the correction goes into "Things Claude gets wrong".
 
 ## Commands
-Check the OS first. Windows: Windows PowerShell 5.1 (no `pwsh`), one command per line, never chain with `&&`;
-scripts run as `powershell -ExecutionPolicy Bypass -File .\scripts\<name>.ps1`. macOS/Linux: bash, `./scripts/<name>.sh`
-(same scripts; LocalDB is Windows-only, SQLite everywhere). `dotnet`/`npm` commands are identical on both.
-- Setup: `setup.ps1` / `setup.sh` · Run: `run.ps1` / `run.sh` → UI http://localhost:5173, API http://localhost:5080/scalar/v1
+Windows PowerShell 5.1 (no `pwsh`), one command per line, never chain with `&&`; scripts run as
+`powershell -ExecutionPolicy Bypass -File .\scripts\<name>.ps1`. SQLite by default; SQL Server LocalDB optional.
+- Setup: `setup.ps1` · Run: `run.ps1` → UI http://localhost:5173, API http://localhost:5080/scalar/v1
 - Build: `dotnet build Meridian.slnx` (must finish with "Build succeeded" and 0 warnings)
 - Test: `dotnet test` (must finish with "Test run summary: Passed!")
 - Client (one at a time): `npm --prefix client run typecheck` · `npm --prefix client run lint` (0 warnings) · `npm --prefix client test`
-- Everything: `verify.ps1` / `./scripts/verify.sh` (must finish with "VERIFY: PASSED"; the result is also in
-  `.copilot-eval/verify/last.json` — read that, never redirect output with `>`/`*>`). Add `-IfStale` / `--if-stale`
-  to reuse a passing run when no code changed since (subagents and the final check use it).
+- Everything: `verify.ps1` (must finish with "VERIFY: PASSED"; the result is also in `.copilot-eval/verify/last.json`
+  — read that, never redirect output with `>`/`*>`). Add `-IfStale` to reuse a passing run when no code changed
+  since (subagents and the final check use it).
 - One test class: `dotnet test --project tests/Meridian.UnitTests --filter-class "*PhoneSearchTests"` (seconds, not minutes)
-- App for checks: `app.ps1 start` / `./scripts/app.sh start` (returns "APP: READY"), then always `app.ps1 stop`
+- App for checks: `app.ps1 start` (returns "APP: READY"), then always `app.ps1 stop`
 - Migration: `dotnet ef migrations add <Name> -p src/Meridian.Infrastructure -s src/Meridian.Api -o Persistence/Migrations`
 
 ## Conventions
@@ -55,8 +54,8 @@ scripts run as `powershell -ExecutionPolicy Bypass -File .\scripts\<name>.ps1`. 
 - Vuetify 4 uses MD3 type classes (`text-headline-small`, `text-body-medium`), not `text-h5`/`text-caption`; slot `item` has no `.raw`.
 - A new API policy must be mirrored in `client/src/auth/permissions.ts`; a new DTO field in `client/src/types/api.ts`.
 - Never log PII (names, emails, dates of birth, VINs). Never edit existing migrations.
-- On Windows the terminal is PowerShell 5.1: no `&&`/`||`, no `pwsh`, no `??` or ternary; run commands one at a
-  time and check `$LASTEXITCODE`. On macOS/Linux use the `.sh` scripts, never `powershell`/`.ps1`.
+- The terminal is Windows PowerShell 5.1: no `&&`/`||`, no `pwsh`, no `??` or ternary; run commands one at a time
+  and check `$LASTEXITCODE`.
 - Windows PowerShell 5.1 `>`/`*>` write UTF-16 that the read/search tools cannot read; use the scripts' log files. If
   a terminal returns nothing twice, or `git` is "not recognized", stop using it and say so; never read an old result file.
 
@@ -64,5 +63,6 @@ scripts run as `powershell -ExecutionPolicy Bypass -File .\scripts\<name>.ps1`. 
 - Build: `dotnet build Meridian.slnx` (must finish with "Build succeeded")
 - Test: `dotnet test` and `npm --prefix client test` (all green; never skip or delete a failing test)
 - Lint: `npm --prefix client run lint` (zero warnings)
-Run `powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1` (macOS/Linux: `./scripts/verify.sh`) before reporting any task complete, and paste the output. If a test fails, fix the code,
-not the test. For UI changes, run the app and check the screen as the relevant persona.
+Run `powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1` before reporting any task complete, and paste the
+output. If a test fails, fix the code, not the test. For UI changes, run the app and check the screen as the relevant
+persona.

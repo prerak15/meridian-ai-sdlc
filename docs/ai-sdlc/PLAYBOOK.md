@@ -22,18 +22,18 @@ Humans stay accountable at each gate.
 | 2 Design | Requirements and design | `spec.md` beside intent.md; slash command `/write-spec`; brand, security, compliance and UX policies as skills | `.github/skills/write-spec`, `brand-guidelines`, `secure-api-endpoint`, `insurance-compliance`, `vue-ui-standards` (+ `insurance-domain-rules`, `ef-core-schema-change`) |
 | 3 Build | Plan mode as the default starting point | Copilot's built-in **Plan** agent + skill `write-plan` → committed `plan.md` with "Approved by" | Plan agent; `.github/skills/write-plan` |
 | 3 Build | Auto mode | Copilot **Agent** mode; safe inner-loop commands auto-approved | `.vscode/settings.json` → `chat.tools.terminal.autoApprove` |
-| 3 Build | The CLAUDE.md | Commands (with healthy output) · Conventions · Architecture · Things Claude gets wrong · Verifying your work | `AGENTS.md` (Copilot) — `CLAUDE.md` imports it |
+| 3 Build | The CLAUDE.md | Commands (with healthy output) · Conventions · Architecture · Things Claude gets wrong · Verifying your work | `AGENTS.md` |
 | 3 Build | Skills as institutional knowledge | One folder per policy with `SKILL.md`, named owner and version | `.github/skills/<name>/SKILL.md` |
-| 3 Build | Hooks as build-time guardrails | `protect-paths`, `no-credentials`, `format-and-lint` | `.claude/settings.json` → `.claude/hooks/*.mjs` |
-| 3 Build | Plan ↔ implementation sync hook | `plan-sync` (before `git commit`) | `.claude/settings.json` |
-| 3 Build | Parallel sessions and subagents | git worktrees (one VS Code window each); subagents `researcher`, `code-simplifier`, `verifier` | `.claude/agents/*.md` (Claude format) |
+| 3 Build | Hooks as build-time guardrails | `protect-paths`, `no-credentials`, `format-and-lint` | `.github/hooks/sdlc-gates.json` → `.github/hooks/scripts/*.mjs` |
+| 3 Build | Plan ↔ implementation sync hook | `plan-sync` (before `git commit`) | `.github/hooks/sdlc-gates.json` (preToolUse) |
+| 3 Build | Parallel sessions and subagents | git worktrees (one VS Code window each); subagents `researcher`, `code-simplifier`, `verifier` | `.github/agents/*.agent.md` |
 | 3 Build | Legacy systems / source of truth | Repo is the source of truth; linkage rule for Jira/Azure Boards | `intent/README.md` |
-| 4 Test | Give Claude a feedback loop | `powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1` (macOS/Linux: `./scripts/verify.sh`) (one command, ends "VERIFY: PASSED"); bug fix = failing test first; `protect-tests` hook; browser via MCP for UI; `verifier` subagent | `AGENTS.md`, `.claude/settings.json`, `.mcp.json` (Playwright) |
+| 4 Test | Give Claude a feedback loop | `powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1` (one command, ends "VERIFY: PASSED"); bug fix = failing test first; `protect-tests` hook; browser via MCP for UI; `verifier` subagent | `AGENTS.md`, `.github/hooks/sdlc-gates.json`, `.mcp.json` (Playwright) |
 | 4 Test | Continuous evals | `evals/tasks/*.json` + `evals/check.mjs`, run locally when the agent configuration or model changes | — (run by the engineer) |
-| 5 Deploy | AI in the review loop (local) | `REVIEW.md` passes run by the `reviewer` subagent; findings feed CLAUDE.md | `REVIEW.md`, `.claude/agents/reviewer.md` |
-| 5 Deploy | Hooks as approval gates (local) | `push-gate`: the agent acts up to the gate — push, remotes, `gh`, publish, deploy are blocked | `.claude/settings.json` |
-| 1–3 | Humans stay accountable at each gate | `approval-gate`: the agent cannot write `Status: accepted/approved` or `Approved by`; no spec before a person accepted intent, no plan before spec, no code before a person approved plan.md | `.claude/settings.json` → PreToolUse |
-| 4 | Completion gate | `stop-gate`: a turn cannot end with code changes that have no fresh `PASSED` in `.copilot-eval/verify/last.json`, or with no message; `verdict-gate`: verifier/reviewer must end with `VERDICT: PASS/FAIL/BLOCKED` (a verifier PASS must match last.json) | `.claude/settings.json` → Stop, SubagentStop |
+| 5 Deploy | AI in the review loop (local) | `REVIEW.md` passes run by the `reviewer` subagent; findings feed AGENTS.md | `REVIEW.md`, `.github/agents/reviewer.agent.md` |
+| 5 Deploy | Hooks as approval gates (local) | `push-gate`: the agent acts up to the gate — push, remotes, `gh`, publish, deploy are blocked | `.github/hooks/sdlc-gates.json` (preToolUse) |
+| 1–3 | Humans stay accountable at each gate | `approval-gate`: the agent cannot write `Status: accepted/approved` or `Approved by`; no spec before a person accepted intent, no plan before spec, no code before a person approved plan.md | `.github/hooks/sdlc-gates.json` → preToolUse |
+| 4 | Completion gate | `stop-gate`: a turn cannot end with code changes that have no fresh `PASSED` in `.copilot-eval/verify/last.json`, or with no message; `verdict-gate`: verifier/reviewer must end with `VERDICT: PASS/FAIL/BLOCKED` (a verifier PASS must match last.json) | `.github/hooks/sdlc-gates.json` → agentStop, subagentStop |
 | — | Copilot evaluator (requested addition) | Logs every Copilot session event; reports what was used and what was not followed | `.github/hooks/copilot-evaluator.json`, `tools/copilot-evaluator/` |
 | — | SDLC evaluator (requested addition) | Checks each stage, subagent and hook works (hooks run against a scratch repo); times the test run; token cost and time per AI session → HTML report | `node tools/sdlc-evaluator/evaluate.mjs` |
 
@@ -71,10 +71,11 @@ and the session ends waiting for you. That is the intended behaviour: accept the
 5. Use subagents for repeated jobs: `researcher` for questions, `code-simplifier` once green. For independent pieces,
    use parallel worktrees (`git worktree add ../meridian-FEAT-03 -b feat/FEAT-03-…`); start with two or three and add
    sessions only while your review keeps up.
-6. **CLAUDE.md rule:** when Claude makes the same mistake twice, the correction goes into "Things Claude gets wrong".
+6. **CLAUDE.md rule:** when Claude makes the same mistake twice, the correction goes into "Things Claude gets wrong"
+   in AGENTS.md.
 
 ### Stage 4 · Test
-1. Every task ends with `powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1` (macOS/Linux: `./scripts/verify.sh`) and its pasted output. Plans state quantifiable targets ("integration test
+1. Every task ends with `powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1` and its pasted output. Plans state quantifiable targets ("integration test
    `Withdraw_by_adjuster_is_forbidden` passes").
 2. **Bug fixes:** reproduce as a failing test, run it, confirm it fails for the expected reason, commit it, then fix
    the code. On `fix/*` branches the `protect-tests` hook blocks edits to existing tests.
@@ -83,7 +84,7 @@ and the session ends waiting for you. That is the intended behaviour: accept the
    `scripts/app.ps1 start` (returns by itself) and always stops it with `app.ps1 stop`, reports mismatches with plan.md,
    fixes nothing, and ends with `VERDICT: PASS|FAIL|BLOCKED`. A reply without a verdict is rejected by `verdict-gate`;
    if it still comes back without one, the main agent runs `verify` itself instead of reporting status.
-5. **Evals:** when CLAUDE.md, a skill, an agent or a hook changes — or you change model — run `evals/` (see its README).
+5. **Evals:** when AGENTS.md, a skill, an agent or a hook changes — or you change model — run `evals/` (see its README).
 
 ### Stage 5 · Deploy (local review only)
 1. After the verifier has returned (never in parallel with it), run the **`reviewer`** subagent: Bugs, Security and
@@ -91,19 +92,19 @@ and the session ends waiting for you. That is the intended behaviour: accept the
    `VERDICT:` line. Fix the Important findings.
 2. **Gate:** the engineer (tech lead for higher-risk code) accepts and commits locally. The agent cannot pass the gate —
    `push-gate` blocks pushing, remotes, GitHub CLI, publishing and deploying.
-3. When the review flags a mistake for the second time, add the correction to CLAUDE.md in the same change.
+3. When the review flags a mistake for the second time, add the correction to AGENTS.md in the same change.
 
 ### Then evaluate the session
 `node tools/copilot-evaluator/evaluate.mjs` → `.copilot-eval/reports/<time>-<change>.md` (see the next section).
 
 ## Copilot evaluator — what Copilot used and what it did not follow
-- **Capture:** `.github/hooks/copilot-evaluator.json` registers Copilot's native hooks (session, prompt, pre/post tool,
+- **Capture:** `.github/hooks/copilot-evaluator.json` registers Copilot's hooks (session, prompt, pre/post tool,
   subagent, stop, compaction events) and appends them to `.copilot-eval/logs/session-<id>.jsonl`. The playbook hooks
   record every allow/deny they make to `.copilot-eval/logs/hook-decisions.jsonl`. Logs never leave the machine
   (git-ignored).
 - **Analyse:** `tools/copilot-evaluator/evaluate.mjs` combines the session log, the hook decisions, the git diff/commits
   and the change's intent/spec/plan, and reports:
-  - **What Copilot used:** CLAUDE.md (auto-loaded), each skill (used / relevant but not used / not needed), each
+  - **What Copilot used:** AGENTS.md (auto-loaded), each skill (used / relevant but not used / not needed), each
     subagent (used / expected but not used), each hook (fired / blocked n), MCP browser, verification commands.
   - **What Copilot did not follow:** checks per stage — artifacts present, templated, accepted in order; no code before
     an approved plan; diff matches plan.md; tests alongside code; verification after the last edit; verifier and
@@ -120,10 +121,10 @@ decision.
 
 | # | Playbook says | Copilot reality | Options |
 |---|---|---|---|
-| 1 | CLAUDE.md is the file the agent reads every session | Copilot reads `AGENTS.md` (CLAUDE.md only in its deprecated local mode) | Current: content in AGENTS.md, CLAUDE.md imports it — same file for both tools |
-| 2 | Skills live in `.claude/skills/<name>/` | Copilot reads `.github/skills/` (`.claude/skills` only in deprecated local mode) | Current: `.github/skills/` |
+| 1 | CLAUDE.md is the file the agent reads every session | Copilot reads `AGENTS.md` (CLAUDE.md only in its deprecated Local harness) | Current: the CLAUDE.md content lives in AGENTS.md |
+| 2 | Skills and subagents live in `.claude/skills/<name>/` and `.claude/agents/` | Copilot reads `.github/skills/` and `.github/agents/*.agent.md` (`.claude/` only in the deprecated Local harness); agent tools use Copilot's aliases (`read`, `search`, `edit`, `execute`) | Current: `.github/skills/`, `.github/agents/` |
 | 3 | Plan mode **enforces** no edits until the plan is accepted | Copilot's Plan agent is read-only, but nothing stops a user starting in Agent mode | Current: `approval-gate` blocks code edits until a person approved plan.md; `plan-sync` at commit and evaluator check S3.4 detect the rest. A script the agent writes and runs can still bypass hooks — review the diff |
-| 4 | Hooks fire on every Claude action and block with exit code 2 | Copilot hooks are **Preview**; they read `.claude/settings.json` and block via `permissionDecision` | Current: hooks emit both formats; verify on your VS Code build that `chat.useHooks` is enabled |
+| 4 | Hooks fire on every Claude action and block with exit code 2 | Copilot reads `.github/hooks/*.json` (`version: 1`, events `preToolUse`, `postToolUse`, `agentStop`, `subagentStop`). A preToolUse deny is exit 2 or `permissionDecision: deny`; a stop hook keeps the agent working only with `{"decision":"block"}` on exit 0 | Current: `sdlc-gates.json` uses Copilot's format and the scripts answer in it; verify on your VS Code build that `chat.useHooks` is on |
 | 5 | Non-engineers write intent.md in claude.ai / Cowork with a GitHub connector | Copilot has no equivalent for non-engineers | Product owner uses Copilot Chat in VS Code, or writes intent.md by hand |
 | 6 | Stage 2: merging an accepted intent.md triggers a non-interactive job that writes spec.md | Needs CI + headless agent; excluded (local only) | Run `/write-spec` by hand (the playbook's own first step) |
 | 7 | Front-end mocks in Claude Design, exported to Claude Code | Not available in Copilot | Describe UI in spec.md; Playwright screenshots for the visual loop |
@@ -141,7 +142,7 @@ decision.
 - Agents start and stop the app with `scripts/app.ps1 start|stop`, never `run.ps1` in a background terminal.
 
 ## Keeping a session fast
-- **Hooks:** `.claude/settings.json` registers one PreToolUse command, `pre-tool.mjs`, which runs all six guardrails
+- **Hooks:** `.github/hooks/sdlc-gates.json` registers one preToolUse command, `pre-tool.mjs`, which runs all six guardrails
   in a single Node process (one process per tool call instead of six). `format-and-lint` starts Prettier and ESLint
   directly from `client/node_modules`, in parallel, without npx or a shell.
 - **Checks:** during implementation run only the affected test project or class

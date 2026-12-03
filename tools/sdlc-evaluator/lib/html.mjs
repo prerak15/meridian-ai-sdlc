@@ -109,7 +109,7 @@ export function renderHtml(r) {
   const hooksHtml = `
     <table><thead><tr><th>Hook</th><th>Event</th><th>Source</th><th class="c">Script</th><th class="n">Fired (live)</th><th class="n">Blocked (live)</th><th>Last fired</th></tr></thead><tbody>
     ${hooks.registered
-      .filter((h) => h.source === '.claude/settings.json' || /^preToolUse$/i.test(h.event))
+      .filter((h) => h.name !== 'hook-logger')
       .map((h) => {
         const live = hooks.live[h.name]
         return `<tr><td class="mono">${esc(h.name)}</td><td>${esc(h.event)}</td><td class="muted mono">${esc(h.source)}</td><td class="c">${pill(h.scriptExists ? 'pass' : 'fail')}</td><td class="n">${live ? live.total : 0}</td><td class="n">${live ? live.deny : 0}</td><td>${live ? date(live.last) : '—'}</td></tr>`
@@ -128,13 +128,13 @@ export function renderHtml(r) {
       })
       .join('')}
     <h3>Registration and timing</h3>
-    ${checksTable([...hooks.configChecks.filter((c) => c.status !== 'pass' || c.id.includes('.claude/settings.json')), ...hooks.timingChecks])}`
+    ${checksTable([...hooks.configChecks.filter((c) => c.status !== 'pass' || !c.id.includes('copilot-evaluator.json')), ...hooks.timingChecks])}`
 
   // ---- Subagents
   const agentsHtml = `<table><thead><tr><th>Subagent</th><th>Stage</th><th>Tools</th><th class="n">Runs</th><th class="n">Checks</th><th class="c">Result</th></tr></thead><tbody>
-    ${agentRolls.map((a) => `<tr><td class="mono">${esc(a.id)}<div class="muted">${esc(a.description)}</div></td><td>${esc(a.stage)}</td><td class="mono">${esc(a.tools.join(', '))}</td><td class="n">${a.used}</td><td class="n">${a.pass}/${a.total}</td><td class="c">${pill(a.status)}</td></tr>`).join('')}
+    ${agentRolls.map((a) => `<tr><td class="mono">${esc(a.id)} <span class="muted">${esc(a.host ?? '')}</span><div class="muted">${esc(a.description)}</div></td><td>${esc(a.stage)}</td><td class="mono">${esc(a.tools.join(', '))}</td><td class="n">${a.used}</td><td class="n">${a.pass}/${a.total}</td><td class="c">${pill(a.status)}</td></tr>`).join('')}
     </tbody></table>
-    ${agentRolls.map((a) => `<details ${a.status === 'fail' ? 'open' : ''}><summary>${pill(a.status)} <span class="mono">${esc(a.id)}</span> checks</summary>${checksTable(a.checks)}</details>`).join('')}`
+    ${agentRolls.map((a) => `<details ${a.status === 'fail' ? 'open' : ''}><summary>${pill(a.status)} <span class="mono">${esc(a.id)}</span> checks (${esc(a.file ?? a.host ?? '')})</summary>${checksTable(a.checks)}</details>`).join('')}`
 
   // ---- Stages
   const stagesHtml = `<div class="stage-strip">${stages.stages.map((s) => `<a href="#stage-${s.id}" class="stage ${s.status}"><span class="num">${s.id}</span><span class="nm">${esc(s.name)}</span><span class="sc">${pct(s.score)}</span></a>`).join('')}</div>

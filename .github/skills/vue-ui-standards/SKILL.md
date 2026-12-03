@@ -19,4 +19,4 @@ Owner: Digital experience team (fictitious). Version 1.0.
 - Accessibility: every icon-only button has `aria-label`; inputs have labels; colour is never the only signal.
 - Add `data-testid` for anything a test needs; specs in `__tests__/*.spec.ts`.
 - Verify by running, one at a time: `npm --prefix client run typecheck`, `npm --prefix client run lint`,
-  `npm --prefix client test` (Windows PowerShell 5.1 has no `&&`; same commands on macOS/Linux). Then check the screen in the browser as the relevant persona.
+  `npm --prefix client test` (Windows PowerShell 5.1 has no `&&`). Then check the screen in the browser as the relevant persona.

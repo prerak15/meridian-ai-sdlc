@@ -1,5 +1,5 @@
 // Stage 3 · Hooks as build-time guardrails — run the formatter and linter after file edits so drift never
-// accumulates. Fast and scoped to the file that changed; never blocks (PostToolUse).
+// accumulates. Fast and scoped to the file that changed; never blocks (postToolUse).
 // Speed matters: this runs after every edit. Prettier and ESLint are started straight from client/node_modules with
 // this Node (no npx lookup, no cmd.exe shell on Windows) and in parallel; the ESLint config skips formatting rules,
 // so the two never fight over the same lines.
@@ -45,6 +45,9 @@ await Promise.all(
     if (!ok) problems.push(`Lint issues remain in ${path}:\n${result}`)
   }),
 )
-// Surface remaining lint problems to the agent without blocking.
-if (problems.length > 0) process.stdout.write(JSON.stringify({ additionalContext: problems.join('\n\n') }))
+// Surface remaining lint problems to the agent without blocking (top level: Copilot; hookSpecificOutput: Claude Code).
+if (problems.length > 0) {
+  const additionalContext = problems.join('\n\n')
+  process.stdout.write(JSON.stringify({ additionalContext, hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext } }))
+}
 process.exit(0)
