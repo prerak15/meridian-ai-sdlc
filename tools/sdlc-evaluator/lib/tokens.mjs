@@ -185,7 +185,7 @@ export function subagentUsage(root, claude) {
     for (const f of readdirSync(dir).filter((n) => /^session-.+\.jsonl$/.test(n)))
       for (const e of readJsonl(join(dir, f)))
         if (e.event === 'subagentStart') {
-          const name = e.payload?.agentName ?? e.payload?.subagentType ?? e.payload?.subagent_type ?? e.payload?.name
+          const name = e.payload?.agentName ?? e.payload?.agent_type ?? e.payload?.subagentType ?? e.payload?.subagent_type ?? e.payload?.name
           if (name) counts[name] = (counts[name] ?? 0) + 1
         }
   return counts

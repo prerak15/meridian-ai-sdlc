@@ -1,67 +1,59 @@
 {
-  "version": 1,
   "hooks": {
-    "sessionStart": [
+    "SessionStart": [
       {
         "type": "command",
-        "command": "node tools/copilot-evaluator/hook-logger.mjs sessionStart",
-        "timeoutSec": 10
+        "command": "node tools/copilot-evaluator/hook-logger.mjs SessionStart",
+        "timeout": 10
       }
     ],
-    "userPromptSubmitted": [
+    "UserPromptSubmit": [
       {
         "type": "command",
-        "command": "node tools/copilot-evaluator/hook-logger.mjs userPromptSubmitted",
-        "timeoutSec": 10
+        "command": "node tools/copilot-evaluator/hook-logger.mjs UserPromptSubmit",
+        "timeout": 10
       }
     ],
-    "preToolUse": [
+    "PreToolUse": [
       {
         "type": "command",
-        "command": "node tools/copilot-evaluator/hook-logger.mjs preToolUse",
-        "timeoutSec": 10
+        "command": "node tools/copilot-evaluator/hook-logger.mjs PreToolUse",
+        "timeout": 10
       }
     ],
-    "postToolUse": [
+    "PostToolUse": [
       {
         "type": "command",
-        "command": "node tools/copilot-evaluator/hook-logger.mjs postToolUse",
-        "timeoutSec": 10
+        "command": "node tools/copilot-evaluator/hook-logger.mjs PostToolUse",
+        "timeout": 10
       }
     ],
-    "preCompact": [
+    "PreCompact": [
       {
         "type": "command",
-        "command": "node tools/copilot-evaluator/hook-logger.mjs preCompact",
-        "timeoutSec": 10
+        "command": "node tools/copilot-evaluator/hook-logger.mjs PreCompact",
+        "timeout": 10
       }
     ],
-    "subagentStart": [
+    "SubagentStart": [
       {
         "type": "command",
-        "command": "node tools/copilot-evaluator/hook-logger.mjs subagentStart",
-        "timeoutSec": 10
+        "command": "node tools/copilot-evaluator/hook-logger.mjs SubagentStart",
+        "timeout": 10
       }
     ],
-    "subagentStop": [
+    "SubagentStop": [
       {
         "type": "command",
-        "command": "node tools/copilot-evaluator/hook-logger.mjs subagentStop",
-        "timeoutSec": 10
+        "command": "node tools/copilot-evaluator/hook-logger.mjs SubagentStop",
+        "timeout": 10
       }
     ],
-    "agentStop": [
+    "Stop": [
       {
         "type": "command",
-        "command": "node tools/copilot-evaluator/hook-logger.mjs agentStop",
-        "timeoutSec": 10
-      }
-    ],
-    "sessionEnd": [
-      {
-        "type": "command",
-        "command": "node tools/copilot-evaluator/hook-logger.mjs sessionEnd",
-        "timeoutSec": 10
+        "command": "node tools/copilot-evaluator/hook-logger.mjs Stop",
+        "timeout": 10
       }
     ]
   }

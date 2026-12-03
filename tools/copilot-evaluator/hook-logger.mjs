@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Copilot hook that records every agent event for the evaluator. Registered in .github/hooks/copilot-evaluator.json.
-// Usage (by Copilot): node tools/copilot-evaluator/hook-logger.mjs <eventName>   (event JSON on stdin)
+// Usage (by VS Code Copilot): node tools/copilot-evaluator/hook-logger.mjs <HookEvent>   (event JSON on stdin)
 // Writes .copilot-eval/logs/session-<sessionId>.jsonl. Never blocks, never fails the agent. Local only.
 import { appendFileSync, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -13,8 +13,20 @@ const trim = (value) => {
   return value
 }
 
+// VS Code hook events (PascalCase) → the canonical names the evaluators read. Older Copilot CLI names
+// (sessionStart, userPromptSubmitted, agentStop, …) pass through unchanged, so old logs stay readable.
+const CANONICAL = {
+  SessionStart: 'sessionStart',
+  UserPromptSubmit: 'userPromptSubmitted',
+  PreToolUse: 'preToolUse',
+  PostToolUse: 'postToolUse',
+  PreCompact: 'preCompact',
+  SubagentStart: 'subagentStart',
+  SubagentStop: 'subagentStop',
+  Stop: 'agentStop',
+}
+
 try {
-  const eventName = process.argv[2] ?? 'unknown'
   let raw = ''
   try {
     raw = readFileSync(0, 'utf8')
@@ -27,10 +39,12 @@ try {
   } catch {
     payload = { raw }
   }
+  const hookEvent = String(process.argv[2] ?? payload.hook_event_name ?? payload.hookEventName ?? 'unknown')
+  const eventName = CANONICAL[hookEvent] ?? hookEvent
   const sessionId = String(payload.sessionId ?? payload.session_id ?? payload.conversationId ?? 'unknown').replace(/[^\w.-]/g, '_')
   const dir = join(process.cwd(), '.copilot-eval', 'logs')
   mkdirSync(dir, { recursive: true })
-  appendFileSync(join(dir, `session-${sessionId}.jsonl`), JSON.stringify({ ts: new Date().toISOString(), event: eventName, payload: trim(payload) }) + '\n')
+  appendFileSync(join(dir, `session-${sessionId}.jsonl`), JSON.stringify({ ts: new Date().toISOString(), event: eventName, hookEvent, payload: trim(payload) }) + '\n')
 } catch {
   /* logging must never interfere with the agent */
 }

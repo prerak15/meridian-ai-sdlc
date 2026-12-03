@@ -92,7 +92,7 @@ export function normalizeSession(entries, workspaceRoot = '') {
       session.subagents.push({
         ts,
         phase: name === 'subagentStart' ? 'start' : 'stop',
-        name: String(first(payload.agentName, payload.agent_name, payload.subagentName, payload.subagent_type, payload.agent, payload.name) ?? 'unknown'),
+        name: String(first(payload.agentName, payload.agent_name, payload.agent_type, payload.subagentName, payload.subagent_type, payload.agent, payload.name) ?? 'unknown'),
       })
     } else if (name === 'agentStop' || name === 'stop') {
       session.stops++

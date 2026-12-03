@@ -109,7 +109,7 @@ export function renderHtml(r) {
   const hooksHtml = `
     <table><thead><tr><th>Hook</th><th>Event</th><th>Source</th><th class="c">Script</th><th class="n">Fired (live)</th><th class="n">Blocked (live)</th><th>Last fired</th></tr></thead><tbody>
     ${hooks.registered
-      .filter((h) => h.source === '.claude/settings.json' || h.event === 'preToolUse')
+      .filter((h) => h.source === '.claude/settings.json' || /^preToolUse$/i.test(h.event))
       .map((h) => {
         const live = hooks.live[h.name]
         return `<tr><td class="mono">${esc(h.name)}</td><td>${esc(h.event)}</td><td class="muted mono">${esc(h.source)}</td><td class="c">${pill(h.scriptExists ? 'pass' : 'fail')}</td><td class="n">${live ? live.total : 0}</td><td class="n">${live ? live.deny : 0}</td><td>${live ? date(live.last) : '—'}</td></tr>`

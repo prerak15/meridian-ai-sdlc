@@ -5,9 +5,10 @@ verification) and **what did it not follow** (the playbook stages and the CLAUDE
 Everything runs and stays on the local machine.
 
 ## How it works
-1. **Capture** — `.github/hooks/copilot-evaluator.json` registers Copilot's native hooks for `sessionStart`,
-   `userPromptSubmitted`, `preToolUse`, `postToolUse`, `preCompact`, `subagentStart`, `subagentStop`, `agentStop` and
-   `sessionEnd`. `hook-logger.mjs` appends each event to `.copilot-eval/logs/session-<id>.jsonl` (long strings trimmed).
+1. **Capture** — `.github/hooks/copilot-evaluator.json` registers the VS Code Copilot hooks `SessionStart`,
+   `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PreCompact`, `SubagentStart`, `SubagentStop` and `Stop`.
+   `hook-logger.mjs` appends each event to `.copilot-eval/logs/session-<id>.jsonl` (long strings trimmed), stored under
+   the evaluator's canonical names (`UserPromptSubmit` → `userPromptSubmitted`, `Stop` → `agentStop`, others camelCase).
    The playbook hooks in `.claude/hooks/` record their allow/deny decisions to `.copilot-eval/logs/hook-decisions.jsonl`.
 2. **Analyse** — `evaluate.mjs` reads the latest session log, the hook decisions within its time window, the git diff
    and commits of the current branch, and the change's `intent/<ID>-<slug>/` artifacts.
