@@ -6,31 +6,89 @@
       "Bash(dotnet test*)",
       "Bash(npm --prefix client run *)",
       "Bash(npm --prefix client test*)",
-      "Bash(pwsh -File scripts/verify.ps1*)",
-      "Bash(./scripts/verify.ps1*)",
+      "Bash(powershell -ExecutionPolicy Bypass -File .\\scripts\\verify.ps1*)",
+      "Bash(powershell -ExecutionPolicy Bypass -File .\\scripts\\app.ps1*)",
+      "Bash(./scripts/verify.sh*)",
+      "Bash(./scripts/app.sh*)",
       "Bash(git status*)",
       "Bash(git diff*)",
       "Bash(git log*)"
     ],
-    "deny": ["Read(./.env*)", "Read(./**/secrets.json)"]
+    "deny": [
+      "Read(./.env*)",
+      "Read(./**/secrets.json)"
+    ]
   },
   "hooks": {
     "PreToolUse": [
       {
         "matcher": "*",
         "hooks": [
-          { "type": "command", "command": "node .claude/hooks/protect-paths.mjs", "timeout": 10 },
-          { "type": "command", "command": "node .claude/hooks/no-credentials.mjs", "timeout": 10 },
-          { "type": "command", "command": "node .claude/hooks/protect-tests.mjs", "timeout": 10 },
-          { "type": "command", "command": "node .claude/hooks/plan-sync.mjs", "timeout": 10 },
-          { "type": "command", "command": "node .claude/hooks/push-gate.mjs", "timeout": 10 }
+          {
+            "type": "command",
+            "command": "node .claude/hooks/protect-paths.mjs",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "node .claude/hooks/no-credentials.mjs",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "node .claude/hooks/protect-tests.mjs",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "node .claude/hooks/approval-gate.mjs",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "node .claude/hooks/plan-sync.mjs",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "node .claude/hooks/push-gate.mjs",
+            "timeout": 10
+          }
         ]
       }
     ],
     "PostToolUse": [
       {
         "matcher": "*",
-        "hooks": [{ "type": "command", "command": "node .claude/hooks/format-and-lint.mjs", "timeout": 90 }]
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .claude/hooks/format-and-lint.mjs",
+            "timeout": 90
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .claude/hooks/stop-gate.mjs",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .claude/hooks/verdict-gate.mjs",
+            "timeout": 15
+          }
+        ]
       }
     ]
   }

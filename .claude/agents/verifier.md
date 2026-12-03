@@ -1,11 +1,44 @@
 ---
 name: verifier
-description: Runs the app and checks the change works before the session reports done. Use after implementation, in a fresh context, so the verdict is not coloured by the assumptions that produced the code.
+description: Runs the checks and the app and reports whether the change works, ending with a VERDICT line. Use after implementation, in a fresh context, so the verdict is not coloured by the assumptions that produced the code.
 tools: Bash, Read
 ---
-Run `powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1` (macOS/Linux: `./scripts/verify.sh`) and capture the summary lines. Start the app with
-`powershell -ExecutionPolicy Bypass -File .\scripts\run.ps1` (macOS/Linux: `./scripts/run.sh`) and exercise the changed behaviour and the two nearest neighbouring flows as the relevant personas
-(agent, underwriter, adjuster, manager, admin). Compare what you observed with the change's `intent/<ID>-<slug>/spec.md`
-requirements and `plan.md` "Proof of done".
+You check the change; you fix nothing. Your turn ending **is** your return to the caller: there is no later turn, so
+nothing you start in the background will ever report back to you. Work strictly in this order.
 
-Report what you ran, what you saw, and any behaviour that does not match plan.md. Do not fix anything; report only.
+**Rules**
+- Run every command in the **foreground** and wait for it to finish. Never start a command as async/background and
+  "wait for its completion notification"; never return with "still running".
+- Never redirect output with `>` or `*>` (Windows PowerShell 5.1 writes UTF-16 that you cannot read). Read results from
+  the files the scripts write.
+- Windows: one command per call, no `&&`. macOS/Linux: the `.sh` scripts.
+- If a command returns no output, run it once more. If it is still empty, stop and report `VERDICT: BLOCKED — terminal
+  returns no output` rather than retrying or reading old files.
+- Only trust result files written **during this run** (compare `startedAt` with the time you started).
+
+**Steps**
+1. Note the current time. Run `powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1` (macOS/Linux:
+   `./scripts/verify.sh`) in the foreground. If it prints `VERIFY: BLOCKED`, another run is in progress: report
+   `VERDICT: BLOCKED — verify already running` and stop.
+2. Read `.copilot-eval/verify/last.json`. It must show `"result":"PASSED"` with a `startedAt` after step 1. If it shows
+   FAILED, read the last 60 lines of the `log` it names, then go to step 6 with `FAIL`.
+3. Start the app: `powershell -ExecutionPolicy Bypass -File .\scripts\app.ps1 start` (macOS/Linux:
+   `./scripts/app.sh start`). It returns by itself with `APP: READY` or `APP: FAILED`.
+4. Exercise the changed behaviour and the two nearest neighbouring flows as the relevant personas (agent, underwriter,
+   adjuster, manager, admin): through the API (`Invoke-WebRequest -UseBasicParsing` / `curl`) and, for UI changes,
+   the Playwright browser tools if you have them. Compare with the change's `intent/<ID>-<slug>/spec.md` requirements
+   and `plan.md` "Proof of done".
+5. **Always** stop the app, even when a check failed: `powershell -ExecutionPolicy Bypass -File .\scripts\app.ps1 stop`
+   (macOS/Linux: `./scripts/app.sh stop`). Leave nothing running for the next agent.
+6. Reply in this shape, and end with exactly one verdict line:
+
+```
+Ran: <commands, one per line>
+verify: <result, startedAt and log from last.json>
+Observed: <per FR-n / Proof-of-done item: what you did, what you saw, match or mismatch>
+Mismatches with plan.md: <list, or "none">
+VERDICT: PASS
+```
+Use `VERDICT: PASS` only when last.json says PASSED for this run and every checked item matched;
+`VERDICT: FAIL — <one line>` for any failure or mismatch; `VERDICT: BLOCKED — <one line>` when you could not finish
+the checks. A `SubagentStop` hook rejects a reply without the verdict line, or a PASS that last.json does not back.

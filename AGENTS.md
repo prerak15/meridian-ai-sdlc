@@ -11,7 +11,9 @@ scripts run as `powershell -ExecutionPolicy Bypass -File .\scripts\<name>.ps1`. 
 - Build: `dotnet build Meridian.slnx` (must finish with "Build succeeded" and 0 warnings)
 - Test: `dotnet test` (must finish with "Test run summary: Passed!")
 - Client (one at a time): `npm --prefix client run typecheck` · `npm --prefix client run lint` (0 warnings) · `npm --prefix client test`
-- Everything: `verify.ps1` / `./scripts/verify.sh` (must finish with "VERIFY: PASSED")
+- Everything: `verify.ps1` / `./scripts/verify.sh` (must finish with "VERIFY: PASSED"; the result is also in
+  `.copilot-eval/verify/last.json` — read that, never redirect output with `>`/`*>`)
+- App for checks: `app.ps1 start` / `./scripts/app.sh start` (returns "APP: READY"), then always `app.ps1 stop`
 - Migration: `dotnet ef migrations add <Name> -p src/Meridian.Infrastructure -s src/Meridian.Api -o Persistence/Migrations`
 
 ## Conventions
@@ -20,6 +22,19 @@ scripts run as `powershell -ExecutionPolicy Bypass -File .\scripts\<name>.ps1`. 
 - Every state-changing endpoint needs `[Authorize(Policy = ...)]` and an integration test (success, 400, 422, 403).
 - Business rule violations: `BusinessRuleException("snake_code", "message")` → 422. Input validation: FluentValidation → 400.
 - Every change has `intent/<ID>-<slug>/intent.md`, `spec.md` and an approved `plan.md` before code is written.
+
+## Stage gates (a person approves every stage; hooks enforce it)
+- One stage per turn: write the artifact with `Status: draft`, then **stop** and ask the engineer to review it. Never
+  write `Status: accepted/approved`, `Approved by:` or `Accepted by:` yourself, even when asked, and never copy an
+  earlier change's self-approval. The engineer edits that line; `approval-gate` blocks spec before an accepted intent,
+  plan before an accepted spec, and any code before a plan a person approved.
+
+## Running commands and subagents
+- Run checks in the **foreground**. Never end a turn to "wait for a notification": a subagent has no next turn, and
+  a turn with only reasoning ends the session. Every turn ends with a tool call or a message to the engineer.
+- `verifier`, then `reviewer` — never at the same time. Each must end with `VERDICT: PASS|FAIL|BLOCKED`. If a reply
+  has no verdict, or says "still running", reject it and run `verify` yourself. Before reporting done, read
+  `.copilot-eval/verify/last.json` (`stop-gate` blocks ending a turn with code changes that have no fresh PASSED).
 
 ## Architecture
 - `src/Meridian.Domain` holds entities and business rules (rating engine, policy and claim workflows); no dependencies.
@@ -38,6 +53,8 @@ scripts run as `powershell -ExecutionPolicy Bypass -File .\scripts\<name>.ps1`. 
 - Never log PII (names, emails, dates of birth, VINs). Never edit existing migrations.
 - On Windows the terminal is PowerShell 5.1: no `&&`/`||`, no `pwsh`, no `??` or ternary; run commands one at a
   time and check `$LASTEXITCODE`. On macOS/Linux use the `.sh` scripts, never `powershell`/`.ps1`.
+- Windows PowerShell 5.1 `>`/`*>` write UTF-16 that the read/search tools cannot read; use the scripts' log files. If
+  a terminal returns nothing twice, or `git` is "not recognized", stop using it and say so; never read an old result file.
 
 ## Verifying your work
 - Build: `dotnet build Meridian.slnx` (must finish with "Build succeeded")

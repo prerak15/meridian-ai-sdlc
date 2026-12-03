@@ -20,6 +20,8 @@
     "powershell -ExecutionPolicy Bypass -File .\\scripts\\verify.ps1": true,
     ".\\scripts\\verify.ps1": true,
     "./scripts/verify.sh": true,
+    "powershell -ExecutionPolicy Bypass -File .\\scripts\\app.ps1": true,
+    "./scripts/app.sh": true,
     "bash scripts/verify.sh": true,
     "/^git (status|diff|log|show|add|commit)\\b/": true,
     "/^git push\\b/": false,

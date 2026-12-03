@@ -3,8 +3,9 @@
 .EXAMPLE   powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1
 .EXAMPLE   powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1 -CheckLocalDb
 .EXAMPLE   powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1 -DisablePush   # work computer: every git remote fetch-only
+.EXAMPLE   powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1 -Utf8Profile   # make new PowerShell windows UTF-8
 #>
-param([switch]$CheckLocalDb, [switch]$DisablePush)
+param([switch]$CheckLocalDb, [switch]$DisablePush, [switch]$Utf8Profile)
 
 # Windows PowerShell 5.1 can turn a native command's stderr output into an error record; keep going and check
 # $LASTEXITCODE explicitly instead.
@@ -27,6 +28,17 @@ $nodeVersion = (node --version).Trim()
 $nodeMajor = [int]($nodeVersion.TrimStart('v').Split('.')[0])
 if ($nodeMajor -lt 24) { Fail "Node.js 24 or newer required (found $nodeVersion)." }
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Fail 'Git not found.' }
+if (-not (Get-Command npm.cmd -ErrorAction SilentlyContinue)) { Fail 'npm.cmd not found. Reinstall Node.js with "Add to PATH" selected.' }
+
+# Agents start new terminals that read PATH from the registry, not from this window. A tool that works here but is
+# only on this session's PATH shows up later as "dotnet/git is not recognized" inside an agent's terminal.
+$persistedPath = ([Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')).ToLowerInvariant()
+foreach ($tool in 'dotnet', 'git', 'node', 'npm.cmd') {
+    $folder = Split-Path (Get-Command $tool).Source -Parent
+    if (-not $persistedPath.Contains($folder.ToLowerInvariant().TrimEnd('\'))) {
+        Write-Warning "$tool ($folder) is on this window's PATH only. Add it to the User or System PATH, then restart VS Code."
+    }
+}
 Write-Host ("PowerShell {0}  .NET SDK {1}  Node {2}  {3}" -f $PSVersionTable.PSVersion, (dotnet --version), $nodeVersion, (git --version))
 
 if ($CheckLocalDb) {
@@ -52,6 +64,16 @@ if ($DisablePush) {
         git remote set-url --push $remote 'PUSH-DISABLED'
         Write-Host "  $remote -> fetch-only"
     }
+}
+
+if ($Utf8Profile) {
+    # Windows PowerShell 5.1 defaults to the OEM code page for native output and UTF-16 for > redirection, which
+    # agents' read and search tools cannot read. This makes every new PowerShell window UTF-8.
+    Step "Making PowerShell output UTF-8 ($PROFILE)"
+    $line = '[Console]::OutputEncoding = [Text.Encoding]::UTF8; $OutputEncoding = [Text.Encoding]::UTF8; $PSDefaultParameterValues[''Out-File:Encoding''] = ''utf8'''
+    New-Item -ItemType File -Force -Path $PROFILE -ErrorAction SilentlyContinue | Out-Null
+    if (-not (Select-String -Path $PROFILE -SimpleMatch 'OutputEncoding = [Text.Encoding]::UTF8' -Quiet)) { Add-Content -Path $PROFILE -Value $line }
+    Write-Host '  done (takes effect in new terminals)'
 }
 
 Step 'Trusting the ASP.NET Core HTTPS development certificate'

@@ -40,7 +40,7 @@ export function evaluateAgents(root, usage = {}) {
     for (const n of role.needs ?? []) checks.push(check(`${id}:needs-${n}`, `Has ${n} (needed for its job)`, tools.includes(n) ? PASS : FAIL))
 
     // Every repo path the instructions mention must exist.
-    const refs = [...new Set([...body.matchAll(/`([\w./-]+\.(?:md|ps1|sh|mjs|json))`/g)].map((m) => m[1].replace(/^\.\//, '')))].filter((r) => !r.includes('<') && !/^(intent|spec|plan)\.md$/.test(r)) // per-change artifacts live in intent/<ID>-<slug>/
+    const refs = [...new Set([...body.matchAll(/`([\w./-]+\.(?:md|ps1|sh|mjs|json))`/g)].map((m) => m[1].replace(/^\.\//, '')))].filter((r) => !r.includes('<') && !/^(intent|spec|plan)\.md$/.test(r) && !r.startsWith('.copilot-eval/')) // per-change artifacts live in intent/<ID>-<slug>/; .copilot-eval/ is written at run time
     const missing = refs.filter((r) => !existsSync(join(root, r)) && !existsSync(join(root, r.replace(/^.*\//, ''))))
     checks.push(check(`${id}:refs`, 'Referenced files exist', missing.length ? FAIL : PASS, missing.length ? `missing: ${missing.join(', ')}` : refs.join(', ') || 'none'))
     if (/verify\.(ps1|sh)/.test(body)) {

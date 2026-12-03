@@ -1,7 +1,7 @@
 // Shared helpers for the playbook hooks. Works with Claude Code and with GitHub Copilot, which reads
 // .claude/settings.json and passes Claude-style events (PreToolUse/PostToolUse) with snake_case fields.
 import { execFileSync } from 'node:child_process'
-import { appendFileSync, mkdirSync, readFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 export function readEvent() {
@@ -21,12 +21,41 @@ export function readEvent() {
     }
   }
   const tool = String(event.tool_name ?? event.toolName ?? '')
-  const filePath = String(input.file_path ?? input.filePath ?? input.path ?? input.notebook_path ?? '').replaceAll('\\', '/')
+  const replacements = Array.isArray(input.replacements) ? input.replacements : []
+  // apply_patch (Copilot) carries its paths and text in the patch itself.
+  const patch = String(input.input ?? input.patch ?? '')
+  const filePaths = [
+    input.file_path,
+    input.filePath,
+    input.path,
+    input.notebook_path,
+    ...replacements.map((r) => r.filePath ?? r.file_path),
+    ...[...patch.matchAll(/^\*\*\* (?:Add|Update|Delete) File:\s*(.+)$/gm)].map((m) => m[1].trim()),
+  ]
+    .filter(Boolean)
+    .map((p) => String(p).replaceAll('\\', '/'))
+  const filePath = filePaths[0] ?? ''
   const command = String(input.command ?? input.cmd ?? '')
-  const content = [input.content, input.new_string, input.newString, input.code, ...(input.edits ?? []).map((e) => e.new_string)]
+  const content = [
+    input.content,
+    input.new_string,
+    input.newString,
+    input.code,
+    patch,
+    ...(input.edits ?? []).map((e) => e.new_string ?? e.newString),
+    ...replacements.map((r) => r.newString ?? r.new_string),
+  ]
     .filter(Boolean)
     .join('\n')
-  return { event, tool, input, filePath, command, content }
+  return { event, tool, input, filePath, filePaths, command, content }
+}
+
+/** The change folder intent/<ID>-<slug> named by the branch (feat/<ID>-…, fix/<ID>-…), or undefined. */
+export function changeFolder() {
+  const branch = git('branch', '--show-current')
+  const id = /^(?:feat|feature|fix|bugfix|hotfix)\/([A-Za-z]+-\d+)/.exec(branch)?.[1]?.toUpperCase()
+  if (!id || !existsSync('intent')) return undefined
+  return readdirSync('intent').find((d) => d.toUpperCase().startsWith(`${id}-`))
 }
 
 export const isFileEdit = ({ tool, filePath }) =>
@@ -79,4 +108,62 @@ export function deny(hook, reason) {
 export function allow() {
   process.stdout.write('{}')
   process.exit(0)
+}
+
+/** Repo root (falls back to the working directory). */
+export const repoRoot = () => git('rev-parse', '--show-toplevel') || '.'
+
+/**
+ * The machine-written verify result (scripts/verify.* write .copilot-eval/verify/last.json) compared with the
+ * uncommitted code changes. `fresh` is true only when the last run PASSED and started after the newest code edit,
+ * so the verdict never depends on a model reading terminal output.
+ */
+export function verifyState() {
+  const root = repoRoot()
+  const changed = git('status', '--porcelain=v1', '-uall')
+    .split('\n')
+    .filter(Boolean)
+    .map((l) => l.slice(3).split(' -> ').pop().replace(/^"|"$/g, ''))
+    .filter((p) => /^(src|client\/src|tests)\//.test(p) && existsSync(join(root, p)))
+  const newestChange = Math.max(0, ...changed.map((p) => statSync(join(root, p)).mtimeMs))
+  let last = null
+  try {
+    last = JSON.parse(readFileSync(join(root, '.copilot-eval', 'verify', 'last.json'), 'utf8').replace(/^﻿/, ''))
+  } catch {
+    /* never run */
+  }
+  const started = last?.startedAt ? Date.parse(last.startedAt) : 0
+  // A result from an earlier commit (or an earlier day) is stale even if it says PASSED.
+  const fresh = last?.result === 'PASSED' && started >= newestChange && last.head === git('rev-parse', 'HEAD')
+  return { changed, newestChange, last, fresh }
+}
+
+/** Stop / SubagentStop: keep the agent working, with the reason fed back to it (Claude Code and Copilot formats). */
+export function block(hook, event, reason) {
+  record(hook, 'block', reason)
+  process.stdout.write(JSON.stringify({ decision: 'block', reason, hookSpecificOutput: { hookEventName: event, decision: 'block', reason } }))
+  process.stderr.write(`[${hook}] ${reason}\n`)
+  process.exit(2)
+}
+
+/** The final assistant text of a turn, when the host passes it (directly or via a transcript); null if unknown. */
+export function lastAssistantText(event) {
+  const direct = event.last_assistant_message ?? event.lastAssistantMessage ?? event.last_message ?? event.response
+  if (typeof direct === 'string') return direct
+  const transcript = event.agent_transcript_path ?? event.transcript_path ?? event.transcriptPath
+  if (!transcript || !existsSync(transcript)) return null
+  try {
+    const lines = readFileSync(transcript, 'utf8').trim().split('\n').reverse()
+    for (const line of lines) {
+      const entry = JSON.parse(line)
+      const msg = entry.message ?? entry
+      if ((entry.type ?? msg.role) !== 'assistant') continue
+      const parts = Array.isArray(msg.content) ? msg.content : [{ type: 'text', text: String(msg.content ?? '') }]
+      const text = parts.filter((p) => p.type === 'text').map((p) => p.text).join('\n')
+      if (text.trim()) return text
+    }
+  } catch {
+    return null
+  }
+  return null
 }

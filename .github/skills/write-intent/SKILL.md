@@ -41,3 +41,5 @@ Source: <idea | ticket id>
 5. Commit intent.md on the change branch (`feat/<ID>-<slug>`). Author and timestamp join the record. Status stays
    `draft` until the product owner accepts it by setting `Status: accepted` (committed with their name) — that decision
    is what starts Stage 2.
+6. **Stop here.** End your turn by telling the originator that intent.md is ready for the product owner. Never set
+   `Status: accepted` yourself, even if asked (the `approval-gate` hook blocks it), and do not start the spec.

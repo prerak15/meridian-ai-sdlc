@@ -4,7 +4,7 @@ description: Produce plan.md, the implementation plan for an accepted spec.md (S
 ---
 # Write plan.md (no code changes in this step)
 
-Inputs: accepted `spec.md` and `intent.md` in `intent/<ID>-<slug>/`, CLAUDE.md. Read every file you plan to change.
+Inputs: `spec.md` and `intent.md` accepted by a person (not "self-approved" — if either is not, stop and say so) in `intent/<ID>-<slug>/`, CLAUDE.md. Read every file you plan to change.
 
 Write `intent/<ID>-<slug>/plan.md`:
 
@@ -33,6 +33,7 @@ ID: <ID> · Status: draft · Approved by: <name, date>
 Let the engineer interrogate the plan: what could the change break, which step is most risky, and which other options
 did you choose not to take? Iterate until an engineer who has never seen the conversation could implement the change
 from the plan alone. The engineer approves by filling "Approved by" (a tech lead or architect for higher-risk changes)
-and commits plan.md; it joins the audit trail and the local review checks the eventual diff against it.
+and commits plan.md — never fill "Approved by" or set `Status: approved` yourself, and do not start implementing in
+the same turn (the `approval-gate` hook blocks both, and blocks code edits until a person approves); it joins the audit trail and the local review checks the eventual diff against it.
 During implementation, when the work departs from the plan, update plan.md in the same commit (the plan-sync hook
 enforces this).

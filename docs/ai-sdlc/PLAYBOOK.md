@@ -32,12 +32,20 @@ Humans stay accountable at each gate.
 | 4 Test | Continuous evals | `evals/tasks/*.json` + `evals/check.mjs`, run locally when the agent configuration or model changes | — (run by the engineer) |
 | 5 Deploy | AI in the review loop (local) | `REVIEW.md` passes run by the `reviewer` subagent; findings feed CLAUDE.md | `REVIEW.md`, `.claude/agents/reviewer.md` |
 | 5 Deploy | Hooks as approval gates (local) | `push-gate`: the agent acts up to the gate — push, remotes, `gh`, publish, deploy are blocked | `.claude/settings.json` |
+| 1–3 | Humans stay accountable at each gate | `approval-gate`: the agent cannot write `Status: accepted/approved` or `Approved by`; no spec before a person accepted intent, no plan before spec, no code before a person approved plan.md | `.claude/settings.json` → PreToolUse |
+| 4 | Completion gate | `stop-gate`: a turn cannot end with code changes that have no fresh `PASSED` in `.copilot-eval/verify/last.json`, or with no message; `verdict-gate`: verifier/reviewer must end with `VERDICT: PASS/FAIL/BLOCKED` (a verifier PASS must match last.json) | `.claude/settings.json` → Stop, SubagentStop |
 | — | Copilot evaluator (requested addition) | Logs every Copilot session event; reports what was used and what was not followed | `.github/hooks/copilot-evaluator.json`, `tools/copilot-evaluator/` |
 | — | SDLC evaluator (requested addition) | Checks each stage, subagent and hook works (hooks run against a scratch repo); times the test run; token cost and time per AI session → HTML report | `node tools/sdlc-evaluator/evaluate.mjs` |
 
 ## Working a change, stage by stage
 
 Branch first: `git switch -c feat/FEAT-02-withdraw-quote` (bug fixes: `fix/<ID>-<slug>`).
+
+**One stage per chat session.** Start a new Copilot chat for each stage (intent, spec, plan, implement + test, review)
+and give it only that stage's job, e.g. "Write spec.md for intent/FEAT-02-withdraw-quote". A prompt such as "implement
+FEAT-03 in AI SDLC" asks for every stage at once; the agent then reaches each gate, the `approval-gate` hook stops it,
+and the session ends waiting for you. That is the intended behaviour: accept the artifact yourself (edit the `Status` /
+`Approved by` line and commit it), then start the next session.
 
 ### Stage 1 · Plan — capture as intent.md
 1. In Copilot Chat run **`/write-intent FEAT-02`** and describe the problem in your own words. Copilot asks the questions an
@@ -71,12 +79,16 @@ Branch first: `git switch -c feat/FEAT-02-withdraw-quote` (bug fixes: `fix/<ID>-
 2. **Bug fixes:** reproduce as a failing test, run it, confirm it fails for the expected reason, commit it, then fix
    the code. On `fix/*` branches the `protect-tests` hook blocks edits to existing tests.
 3. **UI work:** Claude uses the Playwright browser (MCP) to open the screen, compare, adjust — two or three rounds.
-4. Run the **`verifier`** subagent: fresh context, runs the app, reports mismatches with plan.md, fixes nothing.
+4. Run the **`verifier`** subagent: fresh context, runs `verify` in the foreground, starts the app with
+   `scripts/app.ps1 start` (returns by itself) and always stops it with `app.ps1 stop`, reports mismatches with plan.md,
+   fixes nothing, and ends with `VERDICT: PASS|FAIL|BLOCKED`. A reply without a verdict is rejected by `verdict-gate`;
+   if it still comes back without one, the main agent runs `verify` itself instead of reporting status.
 5. **Evals:** when CLAUDE.md, a skill, an agent or a hook changes — or you change model — run `evals/` (see its README).
 
 ### Stage 5 · Deploy (local review only)
-1. Run the **`reviewer`** subagent: Bugs, Security and Compliance passes from `REVIEW.md`, against spec.md and plan.md,
-   findings ranked by severity. Fix the Important findings.
+1. After the verifier has returned (never in parallel with it), run the **`reviewer`** subagent: Bugs, Security and
+   Compliance passes from `REVIEW.md`, against spec.md and plan.md, findings ranked by severity, ending with a
+   `VERDICT:` line. Fix the Important findings.
 2. **Gate:** the engineer (tech lead for higher-risk code) accepts and commits locally. The agent cannot pass the gate —
    `push-gate` blocks pushing, remotes, GitHub CLI, publishing and deploying.
 3. When the review flags a mistake for the second time, add the correction to CLAUDE.md in the same change.
@@ -110,7 +122,7 @@ decision.
 |---|---|---|---|
 | 1 | CLAUDE.md is the file the agent reads every session | Copilot reads `AGENTS.md` (CLAUDE.md only in its deprecated local mode) | Current: content in AGENTS.md, CLAUDE.md imports it — same file for both tools |
 | 2 | Skills live in `.claude/skills/<name>/` | Copilot reads `.github/skills/` (`.claude/skills` only in deprecated local mode) | Current: `.github/skills/` |
-| 3 | Plan mode **enforces** no edits until the plan is accepted | Copilot's Plan agent is read-only, but nothing stops a user starting in Agent mode | Current: `plan-sync` hook at commit and evaluator check S3.4 detect it; or accept as a process rule |
+| 3 | Plan mode **enforces** no edits until the plan is accepted | Copilot's Plan agent is read-only, but nothing stops a user starting in Agent mode | Current: `approval-gate` blocks code edits until a person approved plan.md; `plan-sync` at commit and evaluator check S3.4 detect the rest. A script the agent writes and runs can still bypass hooks — review the diff |
 | 4 | Hooks fire on every Claude action and block with exit code 2 | Copilot hooks are **Preview**; they read `.claude/settings.json` and block via `permissionDecision` | Current: hooks emit both formats; verify on your VS Code build that `chat.useHooks` is enabled |
 | 5 | Non-engineers write intent.md in claude.ai / Cowork with a GitHub connector | Copilot has no equivalent for non-engineers | Product owner uses Copilot Chat in VS Code, or writes intent.md by hand |
 | 6 | Stage 2: merging an accepted intent.md triggers a non-interactive job that writes spec.md | Needs CI + headless agent; excluded (local only) | Run `/write-spec` by hand (the playbook's own first step) |
@@ -119,3 +131,11 @@ decision.
 | 9 | Managed settings (deny/allow lists, sandbox, managed hooks only, required version) owned by the platform team | Copilot equivalents are GitHub org/enterprise Copilot policies + VS Code enterprise policies, set by your admins | Ask your Copilot admin which policies apply on the work computer |
 | 10 | OpenTelemetry export of agent sessions for measurement | Copilot does not export sessions to OTel | The evaluator's local session logs are the measurement source |
 | 11 | Reviews via the managed Code Review service / claude-code-action on PRs, `@claude` fix loop, babysit-PR command | Excluded by scope (local review only) | `reviewer` subagent locally |
+
+## Windows machine baseline (lessons from FEAT-03)
+- Run `powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1 -Utf8Profile` once: it checks that `dotnet`, `git`,
+  `node` and `npm.cmd` are on the persisted PATH (agents' terminals read PATH from the registry) and makes new
+  PowerShell windows write UTF-8, so `>` no longer produces UTF-16 files the agent cannot read.
+- `verify` writes its own UTF-8 log and `.copilot-eval/verify/last.json`; only one run at a time (a second prints
+  `VERIFY: BLOCKED`). Agents read the result from that file instead of the terminal.
+- Agents start and stop the app with `scripts/app.ps1 start|stop`, never `run.ps1` in a background terminal.

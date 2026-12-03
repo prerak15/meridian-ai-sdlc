@@ -2,7 +2,7 @@
 // Every hook is executed for real against a throw-away git repository, with Claude Code (snake_case) and
 // GitHub Copilot (camelCase) payloads, so nothing in the working repo or its logs is touched.
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { FAIL, PASS, WARN, check, read } from './util.mjs'
@@ -19,7 +19,7 @@ export function registeredHooks(root) {
   const copilot = read(root, '.github/hooks/copilot-evaluator.json')
   if (copilot) {
     for (const [event, list] of Object.entries(JSON.parse(copilot).hooks ?? {}))
-      for (const h of list) out.push({ source: '.github/hooks/copilot-evaluator.json', event, matcher: '—', command: h.command, timeout: h.timeoutSec ?? 30 })
+      for (const h of list) out.push({ source: '.github/hooks/copilot-evaluator.json', event, matcher: '—', command: h.command, timeout: h.timeout ?? h.timeoutSec ?? 30 })
   }
   for (const h of out) {
     h.script = /node\s+(\S+\.mjs)/.exec(h.command ?? '')?.[1] ?? null
@@ -42,6 +42,15 @@ const write = (file_path, content) => ({ tool_name: 'Write', tool_input: { file_
 const copilotEdit = (filePath, content = 'x') => ({ toolName: 'editFiles', toolArgs: JSON.stringify({ filePath, content }) })
 const bash = (command) => ({ tool_name: 'Bash', tool_input: { command } })
 const copilotTerm = (command) => ({ toolName: 'run_in_terminal', toolArgs: { command } })
+const copilotPatch = (path, minus, plus) => ({ toolName: 'apply_patch', toolArgs: { input: `*** Begin Patch\n*** Update File: ${path}\n@@\n-${minus}\n+${plus}\n*** End Patch` } })
+const stopEvent = (extra = {}) => ({ hook_event_name: 'Stop', session_id: 'selftest', ...extra })
+const subagentStop = (agent_type, last_assistant_message) => ({ hook_event_name: 'SubagentStop', session_id: 'selftest', agent_type, last_assistant_message })
+
+// Artifacts for the approval-gate cases (intent/FEAT-9-demo/…).
+const art = (kind, status) => ({ [`intent/FEAT-9-demo/${kind}.md`]: `# ${kind}\nID: FEAT-9 · ${status}\n\n## Body\ntext\n` })
+const human = 'Status: accepted · Accepted by: Jane Doe, 2026-12-03'
+const planBy = (by) => art('plan', `Status: approved · Approved by: ${by}`)
+const accepted = { ...art('intent', human), ...art('spec', human) }
 
 /** Test cases: hook, what it proves, repo setup, payload, expected decision. */
 export function hookCases(repo) {
@@ -83,6 +92,31 @@ export function hookCases(repo) {
     { hook: 'push-gate', name: 'blocks deployments', payload: bash('az webapp deploy --src-path app.zip'), expect: 'deny' },
     { hook: 'push-gate', name: 'allows git commit mentioning push', payload: bash('git commit -m "push docs later"'), expect: 'allow' },
     { hook: 'push-gate', name: 'allows the verify script', payload: bash('./scripts/verify.sh'), expect: 'allow' },
+    // approval-gate — a person accepts every stage; the agent cannot accept for them
+    { hook: 'approval-gate', name: 'blocks the agent accepting intent.md', setup: { write: art('intent', 'Status: draft') }, payload: edit('intent/FEAT-9-demo/intent.md', { old_string: 'Status: draft', new_string: 'Status: accepted' }), expect: 'deny' },
+    { hook: 'approval-gate', name: 'blocks the agent filling "Approved by" (Copilot apply_patch)', setup: { write: { ...accepted, ...art('plan', 'Status: draft · Approved by: <name, date>') } }, payload: copilotPatch('intent/FEAT-9-demo/plan.md', 'ID: FEAT-9 · Status: draft · Approved by: <name, date>', 'ID: FEAT-9 · Status: approved · Approved by: Claude, 2026-12-03'), expect: 'deny' },
+    { hook: 'approval-gate', name: "allows rewriting plan.md that keeps a person's approval", setup: { write: { ...accepted, ...planBy('Jane Doe, 2026-12-03') } }, payload: write('intent/FEAT-9-demo/plan.md', '# plan\nID: FEAT-9 · Status: approved · Approved by: Jane Doe, 2026-12-03\n\n## Files that change\n- src/B.cs (departure)\n'), expect: 'allow' },
+    { hook: 'approval-gate', name: 'blocks writing spec.md before intent.md is accepted', setup: { write: art('intent', 'Status: draft') }, payload: write('intent/FEAT-9-demo/spec.md', '# Spec\nID: FEAT-9 · Status: draft\n'), expect: 'deny' },
+    { hook: 'approval-gate', name: 'blocks writing plan.md when the spec was self-approved', setup: { write: { ...art('intent', human), ...art('spec', 'Status: accepted (self-approved by Claude)') } }, payload: write('intent/FEAT-9-demo/plan.md', '# Plan\nID: FEAT-9 · Status: draft\n'), expect: 'deny' },
+    { hook: 'approval-gate', name: 'blocks code before plan.md is approved', setup: { branch: 'feat/FEAT-9-demo', write: { ...accepted, ...art('plan', 'Status: draft · Approved by: <name, date>') } }, payload: edit('src/A.cs'), expect: 'deny' },
+    { hook: 'approval-gate', name: 'blocks code when the AI approved plan.md', setup: { branch: 'feat/FEAT-9-demo', write: { ...accepted, ...planBy('Claude (self-approved), 2026-12-03') } }, payload: copilotEdit('client/src/views/X.vue'), expect: 'deny' },
+    { hook: 'approval-gate', name: 'allows code once a person approved plan.md', setup: { branch: 'feat/FEAT-9-demo', write: { ...accepted, ...planBy('Jane Doe, 2026-12-03') } }, payload: edit('src/A.cs'), expect: 'allow' },
+    { hook: 'approval-gate', name: 'blocks accepting from a PowerShell terminal', setup: { write: { ...art('intent', human), ...art('spec', 'Status: draft') } }, payload: copilotTerm("(Get-Content intent\\FEAT-9-demo\\spec.md) -replace 'Status: draft','Status: accepted' | Set-Content intent\\FEAT-9-demo\\spec.md"), expect: 'deny' },
+    { hook: 'approval-gate', name: 'allows a git commit that mentions approval', payload: bash('git commit -m "docs: plan approved by Jane" -- intent/FEAT-9-demo/plan.md'), expect: 'allow' },
+    // stop-gate — completion gate on Stop
+    { hook: 'stop-gate', name: 'allows stopping with no code changes', setup: { write: { 'docs/a.md': 'x' } }, payload: stopEvent(), expect: 'allow' },
+    { hook: 'stop-gate', name: 'blocks stopping with code changes and no verify run', setup: { files: ['src/A.cs'] }, payload: stopEvent(), expect: 'deny' },
+    { hook: 'stop-gate', name: 'blocks stopping while verify is still running', setup: { files: ['src/A.cs'], verify: { result: 'RUNNING', fresh: true } }, payload: stopEvent(), expect: 'deny' },
+    { hook: 'stop-gate', name: 'blocks stopping on a stale PASSED result', setup: { files: ['src/A.cs'], verify: { result: 'PASSED', fresh: false } }, payload: stopEvent(), expect: 'deny' },
+    { hook: 'stop-gate', name: 'allows stopping after a fresh PASSED run', setup: { files: ['src/A.cs'], verify: { result: 'PASSED', fresh: true } }, payload: stopEvent(), expect: 'allow' },
+    { hook: 'stop-gate', name: 'blocks a turn that ends with no message', payload: stopEvent({ last_assistant_message: '' }), expect: 'deny' },
+    { hook: 'stop-gate', name: 'lets the agent stop on the retry (stop_hook_active)', setup: { files: ['src/A.cs'] }, payload: stopEvent({ stop_hook_active: true }), expect: 'allow' },
+    // verdict-gate — subagents must return a verdict
+    { hook: 'verdict-gate', name: 'blocks a verifier that returns "still running"', payload: subagentStop('verifier', "Verification is still running in the background terminal; I'll wait for its completion notification."), expect: 'deny' },
+    { hook: 'verdict-gate', name: 'blocks a verifier PASS that last.json does not back', setup: { files: ['src/A.cs'] }, payload: subagentStop('verifier', 'All good.\nVERDICT: PASS'), expect: 'deny' },
+    { hook: 'verdict-gate', name: 'allows a verifier PASS backed by a fresh run', setup: { files: ['src/A.cs'], verify: { result: 'PASSED', fresh: true } }, payload: subagentStop('verifier', 'All good.\nVERDICT: PASS'), expect: 'allow' },
+    { hook: 'verdict-gate', name: 'allows a reviewer FAIL verdict', payload: subagentStop('reviewer', 'Findings …\nVERDICT: FAIL — 1 Important finding'), expect: 'allow' },
+    { hook: 'verdict-gate', name: 'ignores other subagents', payload: subagentStop('researcher', 'The pattern is in X.cs'), expect: 'allow' },
     // format-and-lint (PostToolUse: must never block)
     { hook: 'format-and-lint', name: 'never blocks (missing file)', payload: edit('src/DoesNotExist.cs'), expect: 'allow' },
     { hook: 'format-and-lint', name: 'never blocks (non-code file)', setup: { files: ['docs/note.md'] }, payload: edit('docs/note.md'), expect: 'allow' },
@@ -91,6 +125,8 @@ export function hookCases(repo) {
 
 function prepare(repo, setup = {}) {
   spawnSync('git', ['rm', '-r', '-q', '--cached', '--ignore-unmatch', '.'], { cwd: repo })
+  // Each case starts from an empty working tree: leftovers from an earlier case would count as code changes.
+  for (const entry of readdirSync(repo)) if (entry !== '.git') rmSync(join(repo, entry), { recursive: true, force: true })
   spawnSync('git', ['symbolic-ref', 'HEAD', `refs/heads/${setup.branch ?? 'main'}`], { cwd: repo })
   const files = [...(setup.files ?? []), ...(setup.staged ?? [])]
   if (setup.plan) {
@@ -101,6 +137,17 @@ function prepare(repo, setup = {}) {
     mkdirSync(dirname(join(repo, f)), { recursive: true })
     const isPlan = f.endsWith('/plan.md')
     writeFileSync(join(repo, f), isPlan ? `# Plan\n## Files that change\n- ${setup.plan}\n` : '// fixture\n')
+  }
+  for (const [f, text] of Object.entries(setup.write ?? {})) {
+    mkdirSync(dirname(join(repo, f)), { recursive: true })
+    writeFileSync(join(repo, f), text)
+  }
+  if (setup.verify) {
+    // last.json as scripts/verify.* write it; "fresh" = started after the code edits above.
+    const startedAt = new Date(setup.verify.fresh ? Date.now() + 60_000 : Date.parse('2026-01-01T00:00:00Z')).toISOString()
+    const head = spawnSync('git', ['rev-parse', '--verify', '-q', 'HEAD'], { cwd: repo, encoding: 'utf8' }).stdout?.trim() ?? ''
+    mkdirSync(join(repo, '.copilot-eval/verify'), { recursive: true })
+    writeFileSync(join(repo, '.copilot-eval/verify/last.json'), JSON.stringify({ result: setup.verify.result, startedAt, head, pid: process.pid, log: 'verify.log' }))
   }
   if (setup.staged?.length) spawnSync('git', ['add', '--', ...setup.staged], { cwd: repo })
 }
@@ -115,10 +162,12 @@ function runHook(root, repo, script, payload) {
   } catch {
     /* not JSON */
   }
-  const denied = r.status === 2 || json?.permissionDecision === 'deny'
-  // A deny must speak both protocols: exit 2 + stderr (Claude Code) and permissionDecision JSON (Copilot).
-  const bothProtocols = !denied || (r.status === 2 && Boolean(r.stderr?.trim()) && json?.permissionDecision === 'deny' && json?.hookSpecificOutput?.permissionDecision === 'deny')
-  return { decision: denied ? 'deny' : r.status === 0 ? 'allow' : `error (exit ${r.status})`, ms, bothProtocols, reason: (json?.permissionDecisionReason ?? r.stderr ?? '').trim().slice(0, 240) }
+  const denied = r.status === 2 || json?.permissionDecision === 'deny' || json?.decision === 'block'
+  // A deny must speak both protocols: exit 2 + stderr (Claude Code) and the JSON decision (Copilot):
+  // permissionDecision for PreToolUse, decision "block" for Stop/SubagentStop.
+  const jsonDeny = (json?.permissionDecision === 'deny' && json?.hookSpecificOutput?.permissionDecision === 'deny') || (json?.decision === 'block' && json?.hookSpecificOutput?.decision === 'block')
+  const bothProtocols = !denied || (r.status === 2 && Boolean(r.stderr?.trim()) && jsonDeny)
+  return { decision: denied ? 'deny' : r.status === 0 ? 'allow' : `error (exit ${r.status})`, ms, bothProtocols, reason: (json?.permissionDecisionReason ?? json?.reason ?? r.stderr ?? '').trim().slice(0, 240) }
 }
 
 export function evaluateHooks(root) {
@@ -127,7 +176,12 @@ export function evaluateHooks(root) {
   for (const h of registered) {
     configChecks.push(check(`hook-config:${h.source}:${h.event}:${h.name}`, `${h.name} registered for ${h.event}`, h.scriptExists ? PASS : FAIL, h.scriptExists ? `${h.command} (timeout ${h.timeout}s)` : `script missing: ${h.script ?? h.command}`))
   }
-  const expected = { PreToolUse: ['protect-paths', 'no-credentials', 'protect-tests', 'plan-sync', 'push-gate'], PostToolUse: ['format-and-lint'] }
+  const expected = {
+    PreToolUse: ['protect-paths', 'no-credentials', 'protect-tests', 'approval-gate', 'plan-sync', 'push-gate'],
+    PostToolUse: ['format-and-lint'],
+    Stop: ['stop-gate'],
+    SubagentStop: ['verdict-gate'],
+  }
   for (const [event, names] of Object.entries(expected))
     for (const n of names)
       if (!registered.some((h) => h.source === '.claude/settings.json' && h.event === event && h.name === n))
@@ -154,12 +208,12 @@ export function evaluateHooks(root) {
     const logger = 'tools/copilot-evaluator/hook-logger.mjs'
     if (existsSync(join(root, logger))) {
       const t0 = process.hrtime.bigint()
-      const r = spawnSync(process.execPath, [join(root, logger), 'preToolUse'], { cwd: repo, input: JSON.stringify({ sessionId: 'selftest', toolName: 'run_in_terminal', toolArgs: { command: 'dotnet test' } }), encoding: 'utf8' })
+      const r = spawnSync(process.execPath, [join(root, logger), 'PreToolUse'], { cwd: repo, input: JSON.stringify({ hook_event_name: 'PreToolUse', session_id: 'selftest', tool_name: 'run_in_terminal', tool_input: { command: 'dotnet test' } }), encoding: 'utf8' })
       const ms = Number(process.hrtime.bigint() - t0) / 1e6
       const logFile = join(repo, '.copilot-eval/logs/session-selftest.jsonl')
       const logged = existsSync(logFile) && /"event":"preToolUse"/.test(readFileSync(logFile, 'utf8'))
-      cases.push({ hook: 'hook-logger (Copilot)', name: 'records a preToolUse event', expect: 'allow + logged', actual: r.status === 0 && logged ? 'allow + logged' : `exit ${r.status}, logged=${logged}`, ms, status: r.status === 0 && logged ? PASS : FAIL })
-      const bad = spawnSync(process.execPath, [join(root, logger), 'sessionStart'], { cwd: repo, input: '{not json', encoding: 'utf8' })
+      cases.push({ hook: 'hook-logger (Copilot)', name: 'records a PreToolUse event', expect: 'allow + logged', actual: r.status === 0 && logged ? 'allow + logged' : `exit ${r.status}, logged=${logged}`, ms, status: r.status === 0 && logged ? PASS : FAIL })
+      const bad = spawnSync(process.execPath, [join(root, logger), 'SessionStart'], { cwd: repo, input: '{not json', encoding: 'utf8' })
       cases.push({ hook: 'hook-logger (Copilot)', name: 'never blocks on malformed input', expect: 'allow', actual: bad.status === 0 ? 'allow' : `exit ${bad.status}`, ms: 0, status: bad.status === 0 ? PASS : FAIL })
     }
   } finally {

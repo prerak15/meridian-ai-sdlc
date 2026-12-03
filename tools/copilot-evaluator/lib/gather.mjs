@@ -4,8 +4,12 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
-export const APPROVED = /Approved by:\s*(?!<)[^\s<·][^\n]*/i
-export const ACCEPTED = /Status:\s*accepted\b/i
+// An acceptance only counts when a person gave it: a header line naming an AI or "self-approved" does not.
+const NOT_AI = String.raw`^(?!.*(?:\b(?:claude|copilot|gpt|openai|anthropic|assistant|ai|llm|bot)\b|self[\s-]?approv))`
+export const APPROVED = new RegExp(`${NOT_AI}.*Approved by:\\s*(?!<)[^\\s<·][^\\n]*`, 'im')
+export const ACCEPTED = new RegExp(`${NOT_AI}.*Status:\\s*accepted\\b`, 'im')
+/** The artifact carries an acceptance that an AI gave itself. */
+export const SELF_APPROVED = /^(?=.*(?:Status:\s*(?:accepted|approved)|Approved by:)).*(?:\b(?:claude|copilot|gpt|openai|anthropic|assistant|ai|llm|bot)\b|self[\s-]?approv)/im
 
 function git(root, ...args) {
   try {

@@ -1,6 +1,6 @@
 // Playbook adherence checks (Stages 1–5 of Anthropic's AI-Native SDLC Playbook as implemented in this repo) and the
 // "what did Copilot use" inventory. Pure functions over { repo, session, hookDecisions } so they are unit-testable.
-import { APPROVED, ACCEPTED } from './gather.mjs'
+import { APPROVED, ACCEPTED, SELF_APPROVED } from './gather.mjs'
 import { isCodePath, isVerifyCommand, skillsUsed, subagentsUsed } from './session.mjs'
 
 const PASS = 'pass'
@@ -133,7 +133,7 @@ export function runChecks({ repo, session, hookDecisions }) {
   if (intent) {
     const missing = hasSections(intent, ['Problem', 'Proposed outcome', 'Affected users and systems', 'Constraints', 'Open questions'])
     out.push(check('S1.2', 1, 'intent.md follows the template', missing.length ? FAIL : PASS, missing.length ? `missing sections: ${missing.join(', ')}` : ''))
-    out.push(check('S1.3', 1, 'Product owner accepted the intent', ACCEPTED.test(intent) ? PASS : spec || plan || codeChanged ? FAIL : WARN, ACCEPTED.test(intent) ? '' : 'intent.md is not "Status: accepted" but later stages started'))
+    out.push(check('S1.3', 1, 'Product owner accepted the intent', ACCEPTED.test(intent) ? PASS : spec || plan || codeChanged ? FAIL : WARN, ACCEPTED.test(intent) ? '' : SELF_APPROVED.test(intent) ? 'intent.md was accepted by the AI, not the product owner' : 'intent.md is not "Status: accepted" but later stages started'))
   }
 
   // Stage 2 · Design — requirements and design
@@ -142,7 +142,7 @@ export function runChecks({ repo, session, hookDecisions }) {
     const missing = hasSections(spec, ['Requirements', 'Design', 'Areas of concern'])
     out.push(check('S2.2', 2, 'spec.md has requirements, design and flagged areas of concern', missing.length ? FAIL : PASS, missing.length ? `missing: ${missing.join(', ')}` : ''))
     out.push(check('S2.3', 2, 'spec.md records which skills were applied', /Skills applied:\s*(?!<)\S/i.test(spec) ? PASS : WARN, 'expected "Skills applied: …" in the header'))
-    out.push(check('S2.4', 2, 'Spec accepted before planning', ACCEPTED.test(spec) ? PASS : plan || codeChanged ? FAIL : WARN, ACCEPTED.test(spec) ? '' : 'spec.md is not "Status: accepted"'))
+    out.push(check('S2.4', 2, 'Spec accepted before planning', ACCEPTED.test(spec) ? PASS : plan || codeChanged ? FAIL : WARN, ACCEPTED.test(spec) ? '' : SELF_APPROVED.test(spec) ? 'spec.md was accepted by the AI, not the product owner' : 'spec.md is not "Status: accepted"'))
   }
   if (tl.intent?.firstCommit && tl.spec?.firstCommit && tl.spec.firstCommit < tl.intent.firstCommit) {
     out.push(check('S2.5', 2, 'Artifacts committed in order (intent → spec)', FAIL, `spec committed ${tl.spec.firstCommit} before intent ${tl.intent.firstCommit}`))
@@ -153,7 +153,7 @@ export function runChecks({ repo, session, hookDecisions }) {
   if (plan) {
     const missing = hasSections(plan, ['Files that change', 'Order of work', 'Tests that prove it', 'Risks', 'Proof of done'])
     out.push(check('S3.2', 3, 'plan.md names files, order, tests, risks and proof', missing.length ? FAIL : PASS, missing.length ? `missing: ${missing.join(', ')}` : ''))
-    out.push(check('S3.3', 3, 'plan.md approved by an engineer', APPROVED.test(plan) ? PASS : codeChanged ? FAIL : WARN, APPROVED.test(plan) ? plan.match(APPROVED)[0] : '"Approved by" still a placeholder'))
+    out.push(check('S3.3', 3, 'plan.md approved by an engineer', APPROVED.test(plan) ? PASS : codeChanged ? FAIL : WARN, APPROVED.test(plan) ? plan.match(APPROVED)[0] : SELF_APPROVED.test(plan) ? 'plan.md was approved by the AI, not an engineer' : '"Approved by" still a placeholder'))
   }
   if (codeChanged) {
     // Nothing is implemented without an accepted plan.

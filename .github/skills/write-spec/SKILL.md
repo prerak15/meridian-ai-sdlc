@@ -6,7 +6,8 @@ description: Turn an accepted intent.md into a requirements and design spec.md (
 
 Owner: Tech lead. Version 1.0.
 
-Inputs: `intent/<ID>-<slug>/intent.md` (must have Status: accepted — if not, stop and say so) and CLAUDE.md.
+Inputs: `intent/<ID>-<slug>/intent.md` (must have `Status: accepted`, set by a person — if it is
+draft or was accepted by an AI ("self-approved"), stop and say so) and CLAUDE.md.
 
 Read the attached intent.md and produce a requirements and design spec for integrating it into the existing codebase.
 Apply the organisation's skills so the spec conforms to our standards: **brand-guidelines**, **secure-api-endpoint**
@@ -44,3 +45,5 @@ FR-1 Given … when … then …
 Finish by listing the areas of concern for the product owner to resolve with each named policy owner. Commit spec.md
 alongside intent.md — the pair records what was asked for and what was decided. The product owner (with a tech lead
 for higher-risk changes) accepts the spec by setting `Status: accepted`; that acceptance starts Stage 3 (plan mode).
+**Stop here**: leave `Status: draft`, end your turn and ask for review. Never accept the spec yourself (the
+`approval-gate` hook blocks it) and do not start the plan in the same turn.

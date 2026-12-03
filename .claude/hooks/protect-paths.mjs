@@ -3,7 +3,6 @@ import { allow, deny, isFileEdit, readEvent, relativePath } from './lib.mjs'
 
 const e = readEvent()
 if (!isFileEdit(e)) allow()
-const path = relativePath(e.filePath)
 
 const rules = [
   [/Persistence\/Migrations\/\d+_[^/]+\.cs$/, 'Existing EF migrations are immutable. Create a new one: dotnet ef migrations add <Name> -p src/Meridian.Infrastructure -s src/Meridian.Api -o Persistence/Migrations'],
@@ -14,5 +13,7 @@ const rules = [
   [/(^|\/)\.env(\..+)?$|(^|\/)secrets?\.json$/i, 'Secret files are off-limits.'],
   [/^\.claude\/(settings(\.local)?\.json|hooks\/)/, 'Hooks and agent settings are governance controls; changes go through human review.'],
 ]
-for (const [re, reason] of rules) if (re.test(path)) deny('protect-paths', `${path}: ${reason}`)
+for (const path of e.filePaths.map(relativePath)) {
+  for (const [re, reason] of rules) if (re.test(path)) deny('protect-paths', `${path}: ${reason}`)
+}
 allow()
