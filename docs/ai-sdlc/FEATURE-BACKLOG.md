@@ -25,6 +25,7 @@ FEAT-02 already has an example `intent.md` in `intent/FEAT-02-withdraw-quote/`.
 | FEAT-09 | New product line: Renters | L | Domain, App, Client | Extending a strategy pattern |
 | FEAT-10 | Claim document attachments | L | All + storage | File upload security, abstractions |
 | FEAT-11 | Mid-term endorsement (change vehicle) | XL | All | Complex pro-rata maths, versioning |
+| FEAT-12 | Show expiring quotes on the dashboard | S | App, Client | Reusing a domain rule, TimeProvider boundaries |
 | TECH-01 | SQL Server SEQUENCE for document numbers | M | Infra | Provider-specific code behind an interface |
 
 ---
@@ -114,6 +115,16 @@ FEAT-02 already has an example `intent.md` in `intent/FEAT-02-withdraw-quote/`.
 - Re-rate remaining term; additional or return premium = (new annual − old annual) × remaining days / term days, rounded with `Money.Round`.
 - Policy keeps an endorsement history (version number, change summary, premium delta). Claims for losses before the endorsement date still reference the old vehicle snapshot.
 - Unit tests for proration edge cases (first day, last day, leap year).
+
+## FEAT-12 · Show expiring quotes on the dashboard (S)
+**Story** As a sales manager, I want the dashboard to count only quotes that can still be issued, and to show which ones expire this week, so agents call those customers before the quote lapses.
+**Acceptance criteria**
+- "Open quotes" counts only `Quoted` policies whose quote is still valid, by the same rule as `Policy.IsQuoteExpired`. Quotes past their validity are no longer counted.
+- New dashboard KPI **Quotes expiring in 7 days**: `Quoted` policies that are still valid now and whose quote expires within the next 7 days.
+- "Now" comes from `TimeProvider`; use `Policy.QuoteValidityDays`, never a hard-coded 30.
+- Boundary tests with `FakeTimeProvider`: expires in exactly 7 days (counted), in 8 days (not counted), expired one second ago (in neither figure), expires exactly now (still open).
+- The new DTO field is mirrored in `client/src/types/api.ts`; the KPI card matches the existing dashboard cards.
+**Notes** Read-only: no new endpoint, no migration, dashboard authorization unchanged. Keep the query SQLite-compatible (`DateTimeOffset` is stored through a binary converter there); project, then count in memory if needed. Out of scope: drill-down to a filtered policy list, changing the status of expired quotes, notifications.
 
 ## TECH-01 · SQL Server SEQUENCE for document numbers (M)
 Replace the table-based `DocumentNumberGenerator` with a native SQL Server `SEQUENCE` when the provider is SQL Server, keeping the table-based implementation for SQLite. Migration creates the sequences. Both implementations covered by tests (SQL Server one may be skipped when LocalDB is unavailable).
