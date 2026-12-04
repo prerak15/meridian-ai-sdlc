@@ -4,7 +4,7 @@
 // whichever event format a host sends.
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, posix } from 'node:path'
 
 // stdin can be read once per process; pre-tool.mjs runs several hooks in one process, so keep it.
 let stdin = null
@@ -29,7 +29,7 @@ export function readEvent() {
   }
   const tool = String(event.tool_name ?? event.toolName ?? '')
   const replacements = Array.isArray(input.replacements) ? input.replacements : []
-  // apply_patch (Copilot) carries its paths and text in the patch itself.
+  // apply_patch (Copilot) carries its paths and text in the patch itself; "*** Move to:" names a rename's target.
   const patch = String(input.input ?? input.patch ?? '')
   const filePaths = [
     input.file_path,
@@ -37,12 +37,14 @@ export function readEvent() {
     input.path,
     input.notebook_path,
     ...replacements.map((r) => r.filePath ?? r.file_path),
-    ...[...patch.matchAll(/^\*\*\* (?:Add|Update|Delete) File:\s*(.+)$/gm)].map((m) => m[1].trim()),
+    ...[...patch.matchAll(/^\*\*\* (?:(?:Add|Update|Delete) File|Move to):\s*(.+)$/gm)].map((m) => m[1].trim()),
   ]
     .filter(Boolean)
     .map((p) => String(p).replaceAll('\\', '/'))
   const filePath = filePaths[0] ?? ''
-  const command = String(input.command ?? input.cmd ?? '')
+  // write_bash / write_powershell (Copilot CLI) type text into a shell that is already running: check it as a command.
+  const typed = /^write_(bash|powershell)$/i.test(tool) ? input.input : undefined
+  const command = String(input.command ?? input.cmd ?? typed ?? '')
   const content = [
     input.content,
     input.file_text,
@@ -73,10 +75,28 @@ export const isFileEdit = ({ tool, filePath }) =>
 export const isCommand = ({ tool, command }) =>
   /^Bash$/.test(tool) || (/bash|shell|terminal|execute|run_?in|command|powershell/i.test(tool) && command !== '')
 
-/** Repo-relative path ("src/..." even if the agent passed an absolute path). */
+/** Repo-relative path ("src/..." even if the agent passed an absolute path, a file:// URI or a path with ".."). */
 export function relativePath(filePath) {
   const root = git('rev-parse', '--show-toplevel').replaceAll('\\', '/')
-  return root && filePath.toLowerCase().startsWith(root.toLowerCase() + '/') ? filePath.slice(root.length + 1) : filePath.replace(/^\.\//, '')
+  const p = normalizePath(filePath)
+  return root && p.toLowerCase().startsWith(root.toLowerCase() + '/') ? p.slice(root.length + 1) : p.replace(/^\.\//, '')
+}
+
+/**
+ * Forward slashes, file:// URIs decoded (file:///c%3A/repo/x → c:/repo/x) and "." / ".." resolved, so that
+ * "src/../.github/hooks/x" cannot step around a rule anchored on ".github/" or "src/". A UNC "//server/share" prefix is kept.
+ */
+function normalizePath(filePath) {
+  let p = String(filePath).replaceAll('\\', '/')
+  if (/^file:\/\//i.test(p)) {
+    try {
+      p = decodeURIComponent(new URL(p).pathname).replace(/^\/(?=[A-Za-z]:)/, '')
+    } catch {
+      return p // not a valid URI: keep it as given
+    }
+  }
+  if (p === '') return p
+  return (p.startsWith('//') ? '/' : '') + posix.normalize(p)
 }
 
 // Memoised per process: hooks in the same run ask git the same questions (branch, top level).

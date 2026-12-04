@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { FAIL, PASS, WARN, check, read } from './util.mjs'
 
 const SCRIPTS = '.github/hooks/scripts'
@@ -56,6 +57,9 @@ const copilotEdit = (filePath, content = 'x') => ({ toolName: 'editFiles', toolA
 const bash = (command) => ({ tool_name: 'Bash', tool_input: { command } })
 const copilotTerm = (command) => ({ toolName: 'run_in_terminal', toolArgs: { command } })
 const copilotPatch = (path, minus, plus) => ({ toolName: 'apply_patch', toolArgs: { input: `*** Begin Patch\n*** Update File: ${path}\n@@\n-${minus}\n+${plus}\n*** End Patch` } })
+const copilotMove = (from, to) => ({ toolName: 'apply_patch', toolArgs: { input: `*** Begin Patch\n*** Update File: ${from}\n*** Move to: ${to}\n@@\n-a\n+b\n*** End Patch` } })
+// Copilot CLI's write_bash types text into a shell session that is already running.
+const copilotTyped = (input) => ({ toolName: 'write_bash', toolArgs: { sessionId: '1', input } })
 const stopEvent = (extra = {}) => ({ hook_event_name: 'Stop', session_id: 'selftest', ...extra })
 const subagentStop = (agent_type, last_assistant_message) => ({ hook_event_name: 'SubagentStop', session_id: 'selftest', agent_type, last_assistant_message })
 // Copilot's own events (agentStop / subagentStop) as .github/hooks/*.json receives them.
@@ -83,6 +87,9 @@ export function hookCases(repo) {
     { hook: 'protect-paths', name: 'blocks absolute path inside the repo', payload: edit(`${repo}/global.json`), expect: 'deny' },
     { hook: 'protect-paths', name: 'allows normal source edits', payload: edit('src/Meridian.Domain/Policies/Policy.cs'), expect: 'allow' },
     { hook: 'protect-paths', name: 'ignores read-only tools', payload: { tool_name: 'Read', tool_input: { file_path: 'global.json' } }, expect: 'allow' },
+    { hook: 'protect-paths', name: 'blocks a path that steps back in with ".."', payload: edit('src/../.github/hooks/sdlc-gates.json'), expect: 'deny' },
+    { hook: 'protect-paths', name: 'blocks a file:// URI inside the repo (Copilot payload)', payload: copilotEdit(pathToFileURL(join(repo, '.github/hooks/sdlc-gates.json')).href), expect: 'deny' },
+    { hook: 'protect-paths', name: 'blocks an apply_patch rename into a governance file', payload: copilotMove('docs/a.md', '.github/hooks/sdlc-gates.json'), expect: 'deny' },
     // no-credentials
     { hook: 'no-credentials', name: 'blocks an AWS access key', payload: write('src/a.cs', `var k = "${fake.aws}";`), expect: 'deny' },
     { hook: 'no-credentials', name: 'blocks a private key', payload: write('src/key.pem', fake.key), expect: 'deny' },
@@ -108,6 +115,8 @@ export function hookCases(repo) {
     { hook: 'push-gate', name: 'blocks GitHub CLI', payload: bash('gh pr create --fill'), expect: 'deny' },
     { hook: 'push-gate', name: 'blocks npm publish', payload: bash('npm publish'), expect: 'deny' },
     { hook: 'push-gate', name: 'blocks deployments', payload: bash('az webapp deploy --src-path app.zip'), expect: 'deny' },
+    { hook: 'push-gate', name: 'blocks git push typed into a running shell (write_bash)', payload: copilotTyped('git push origin main\n'), expect: 'deny' },
+    { hook: 'push-gate', name: 'allows answering a prompt in a running shell', payload: copilotTyped('y\n'), expect: 'allow' },
     { hook: 'push-gate', name: 'allows git commit mentioning push', payload: bash('git commit -m "push docs later"'), expect: 'allow' },
     { hook: 'push-gate', name: 'allows the verify script', payload: copilotTerm('powershell -ExecutionPolicy Bypass -File .\\scripts\\verify.ps1'), expect: 'allow' },
     // approval-gate — a person accepts every stage; the agent cannot accept for them
@@ -117,6 +126,7 @@ export function hookCases(repo) {
     { hook: 'approval-gate', name: 'blocks writing spec.md before intent.md is accepted', setup: { write: art('intent', 'Status: draft') }, payload: write('intent/FEAT-9-demo/spec.md', '# Spec\nID: FEAT-9 · Status: draft\n'), expect: 'deny' },
     { hook: 'approval-gate', name: 'blocks writing plan.md when the spec was self-approved', setup: { write: { ...art('intent', human), ...art('spec', 'Status: accepted (self-approved by Claude)') } }, payload: write('intent/FEAT-9-demo/plan.md', '# Plan\nID: FEAT-9 · Status: draft\n'), expect: 'deny' },
     { hook: 'approval-gate', name: 'blocks code before plan.md is approved', setup: { branch: 'feat/FEAT-9-demo', write: { ...accepted, ...art('plan', 'Status: draft · Approved by: <name, date>') } }, payload: edit('src/A.cs'), expect: 'deny' },
+    { hook: 'approval-gate', name: 'blocks code reached through ".." before plan.md is approved', setup: { branch: 'feat/FEAT-9-demo', write: { ...accepted, ...art('plan', 'Status: draft · Approved by: <name, date>') } }, payload: edit('docs/../src/A.cs'), expect: 'deny' },
     { hook: 'approval-gate', name: 'blocks code when the AI approved plan.md', setup: { branch: 'feat/FEAT-9-demo', write: { ...accepted, ...planBy('Claude (self-approved), 2026-12-03') } }, payload: copilotEdit('client/src/views/X.vue'), expect: 'deny' },
     { hook: 'approval-gate', name: 'allows code once a person approved plan.md', setup: { branch: 'feat/FEAT-9-demo', write: { ...accepted, ...planBy('Jane Doe, 2026-12-03') } }, payload: edit('src/A.cs'), expect: 'allow' },
     { hook: 'approval-gate', name: 'blocks accepting from a PowerShell terminal', setup: { write: { ...art('intent', human), ...art('spec', 'Status: draft') } }, payload: copilotTerm("(Get-Content intent\\FEAT-9-demo\\spec.md) -replace 'Status: draft','Status: accepted' | Set-Content intent\\FEAT-9-demo\\spec.md"), expect: 'deny' },
