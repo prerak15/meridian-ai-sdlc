@@ -1,13 +1,26 @@
 # After-clone checklist (Windows, PowerShell 5.1)
 
-Run this once after every fresh clone, top to bottom, **before any AI work**. Each check names what it proves. One
-command per line; never chain with `&&`. If a check fails, stop and fix it (or note it) before going on.
+Run this once after every fresh clone, **before any AI work**. Each check names what it proves. One command per line;
+never chain with `&&`. If a check fails, stop and fix it (or note it) before going on.
+
+## Which sections, on which machine
+| Machine | Branch | Sections | Proves |
+|---|---|---|---|
+| Personal Windows machine, Claude Code | `windows-claude` | A–F in a PowerShell window, then H with Claude Code ([WINDOWS-CLAUDE-CODE.md](../WINDOWS-CLAUDE-CODE.md) on that branch) | The scripts, hooks, agents and skills work on Windows |
+| Work machine, VS Code + Copilot | `main` | A–C (this machine's own setup), then G and H with Copilot | VS Code and Copilot load the same files; nothing in the work environment breaks them |
+
+D–F check only the code, so a pass on the personal machine on the **same commit** holds at work. A–C depend on the
+machine (PATH, Node, LocalDB, antivirus), so they run on both. A fix found on the personal machine goes on `main`
+first (scripts, `.github/`, docs), then `main` is merged into `windows-claude`; only `.claude/` and `CLAUDE.md` are
+fixed on `windows-claude` itself.
 
 ```powershell
 git clone https://github.com/prerak15/meridian-ai-sdlc.git meridian
 cd meridian
 git log --oneline -1
 ```
+On the personal machine clone with `--branch windows-claude`. Note the commit: the work machine checks the same one
+(or a later one that only adds fixes).
 
 ## A. Prerequisites
 - [ ] `dotnet --list-sdks` shows a `10.` SDK.
