@@ -54,10 +54,13 @@ switch ($Action) {
         $env:DOTNET_CLI_UI_LANGUAGE = 'en'
         $apiLog = Join-Path $dir "api-$stamp.log"
         $clientLog = Join-Path $dir "client-$stamp.log"
-        $api = Start-Process -FilePath 'dotnet' -ArgumentList @('run', '--project', 'src/Meridian.Api', '--no-launch-profile') `
-            -RedirectStandardOutput $apiLog -RedirectStandardError "$apiLog.err" -WindowStyle Hidden -PassThru
-        $client = Start-Process -FilePath 'npm.cmd' -ArgumentList @('--prefix', 'client', 'run', 'dev') `
-            -RedirectStandardOutput $clientLog -RedirectStandardError "$clientLog.err" -WindowStyle Hidden -PassThru
+        # cmd.exe does the redirection to the log files. With -RedirectStandardOutput the long-running children kept a
+        # handle to the caller's output pipe, so 'app.ps1 start | ...' (or an agent terminal capturing output) did not
+        # return until the app stopped. The saved PIDs are the cmd.exe parents; Stop-App kills each whole tree (/T).
+        $api = Start-Process -FilePath $env:ComSpec -WindowStyle Hidden -PassThru `
+            -ArgumentList "/d /c dotnet run --project src/Meridian.Api --no-launch-profile 1>`"$apiLog`" 2>`"$apiLog.err`""
+        $client = Start-Process -FilePath $env:ComSpec -WindowStyle Hidden -PassThru `
+            -ArgumentList "/d /c npm.cmd --prefix client run dev 1>`"$clientLog`" 2>`"$clientLog.err`""
         [IO.File]::WriteAllText($pidFile, (@{ api = $api.Id; client = $client.Id; startedAt = (Get-Date).ToUniversalTime().ToString('o') } | ConvertTo-Json -Compress), (New-Object System.Text.UTF8Encoding($false)))
 
         $deadline = (Get-Date).AddSeconds(180)
