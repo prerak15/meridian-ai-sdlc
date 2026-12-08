@@ -45,7 +45,16 @@ Step 'Checking SQL Server LocalDB'
 if (-not (Get-Command sqllocaldb -ErrorAction SilentlyContinue)) {
     Write-Warning 'sqllocaldb not found. Install SQL Server Express LocalDB (SQL Server Express installer, or Visual Studio "Data storage and processing"); run.ps1 needs it, verify.ps1 does not.'
 } else {
-    sqllocaldb start MSSQLLocalDB
+    # A fresh machine often has LocalDB installed but the default instance never created; 'start' then fails. Only
+    # the empty instance is created here: the app creates and migrates its database on first start.
+    $info = (sqllocaldb info MSSQLLocalDB 2>&1 | Out-String)
+    if ($info -match 'not created|does ?n.t exist') {
+        Write-Host '  MSSQLLocalDB does not exist yet; creating and starting it'
+        sqllocaldb create MSSQLLocalDB -s
+    } else {
+        sqllocaldb start MSSQLLocalDB
+    }
+    if ($LASTEXITCODE -ne 0) { Write-Warning "Could not create or start MSSQLLocalDB (exit code $LASTEXITCODE); run.ps1 needs it, verify.ps1 does not." }
     sqllocaldb info MSSQLLocalDB
 }
 

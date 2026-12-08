@@ -12,12 +12,14 @@ git log --oneline -1
 ## A. Prerequisites
 - [ ] `dotnet --list-sdks` shows a `10.` SDK.
 - [ ] `node --version` shows `v24` or later.
-- [ ] `sqllocaldb info` lists `MSSQLLocalDB`. If `sqllocaldb` is not found, install SQL Server Express LocalDB — the
-      app needs it (the tests do not).
+- [ ] `sqllocaldb info` runs. If `sqllocaldb` is not found, install SQL Server Express LocalDB — the app needs it
+      (the tests do not). Note whether it lists `MSSQLLocalDB`: if not, setup (B) creates it.
 
 ## B. Setup and the test baseline
 - [ ] `powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1 -DisablePush` ends with `Setup complete`. Its
-      "Checking SQL Server LocalDB" step starts `MSSQLLocalDB` without a warning.
+      "Checking SQL Server LocalDB" step starts `MSSQLLocalDB` without a warning. If section A showed no `MSSQLLocalDB`
+      (installed, instance never created), it prints `MSSQLLocalDB does not exist yet; creating and starting it`,
+      and the `sqllocaldb info` at the end shows `State: Running`.
 - [ ] `powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1` ends with `VERIFY: PASSED`, and
       `Get-Content .copilot-eval\verify\last.json` shows `"result":"PASSED"`. This is the Windows baseline.
       On a clean clone it has **no** `dotnet format whitespace` step (no changed C# files).
