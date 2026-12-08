@@ -5,6 +5,8 @@ namespace Meridian.Application.Features.Claims;
 
 public sealed record ClaimNoteDto(Guid Id, string Text, string Author, DateTimeOffset CreatedAt);
 
+public sealed record ClaimReserveDto(Guid Id, decimal Amount, string Reason, ReserveChangeKind Kind, string SetBy, DateTimeOffset SetAt);
+
 public sealed record ClaimDto(
     Guid Id,
     string ClaimNumber,
@@ -26,13 +28,20 @@ public sealed record ClaimDto(
     DateTimeOffset? PaidAt,
     string? DenialReason,
     DateTimeOffset? ClosedAt,
-    IReadOnlyList<ClaimNoteDto> Notes)
+    IReadOnlyList<ClaimNoteDto> Notes,
+    decimal? CurrentReserve,
+    IReadOnlyList<ClaimReserveDto> ReserveHistory)
 {
     public static ClaimDto From(Claim c) => new(
         c.Id, c.ClaimNumber, c.PolicyId, c.Policy?.PolicyNumber ?? string.Empty, c.Policy?.Customer?.FullName ?? string.Empty,
         c.CoverageType, c.LossType, c.LossDate, c.ReportedAt, c.Description, c.ClaimedAmount, c.CoverageLimit, c.Deductible,
         c.Status, c.AssignedAdjuster, c.ApprovedAmount, c.PaidAmount, c.PaidAt, c.DenialReason, c.ClosedAt,
-        [.. c.Notes.OrderByDescending(n => n.CreatedAt).Select(n => new ClaimNoteDto(n.Id, n.Text, n.Author, n.CreatedAt))]);
+        [.. c.Notes.OrderByDescending(n => n.CreatedAt).Select(n => new ClaimNoteDto(n.Id, n.Text, n.Author, n.CreatedAt))],
+        c.CurrentReserve,
+        [.. c.Reserves
+            .OrderByDescending(r => r.SetAt)
+            .ThenByDescending(r => r.Id)
+            .Select(r => new ClaimReserveDto(r.Id, r.Amount, r.Reason, r.Kind, r.SetBy, r.SetAt))]);
 }
 
 public sealed record ClaimSummaryDto(

@@ -16,8 +16,20 @@ export const rules = {
     (label = 'Value'): Rule =>
     (v) =>
       (v !== '' && v !== null && Number(v) > 0) || `${label} must be greater than zero`,
+  notNegative:
+    (label = 'Value'): Rule =>
+    (v) =>
+      v === '' || v === null || v === undefined || Number(v) >= 0 || `${label} cannot be negative`,
+  max:
+    (limit: number, message: string): Rule =>
+    (v) =>
+      v === '' || v === null || v === undefined || Number(v) <= limit || message,
   minLength:
     (n: number): Rule =>
     (v) =>
       !v || str(v).trim().length >= n || `Must be at least ${n} characters`,
+  maxLength:
+    (n: number): Rule =>
+    (v) =>
+      !v || str(v).length <= n || `Must be ${n} characters or fewer`,
 }

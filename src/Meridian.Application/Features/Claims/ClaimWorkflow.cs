@@ -68,8 +68,9 @@ internal sealed class DenyClaimHandler(IApplicationDbContext db, ICurrentUser us
     public async Task<ClaimDto> Handle(DenyClaimCommand request, CancellationToken cancellationToken)
     {
         var claim = await db.Claims.LoadAggregateAsync(request.ClaimId, cancellationToken);
-        claim.Deny(request.Reason);
-        claim.AddNote($"Denied: {request.Reason}", user.UserName, clock.GetUtcNow());
+        var now = clock.GetUtcNow();
+        claim.Deny(request.Reason, user.UserName, now);
+        claim.AddNote($"Denied: {request.Reason}", user.UserName, now);
         await db.SaveChangesAsync(cancellationToken);
         return ClaimDto.From(claim);
     }
@@ -83,7 +84,7 @@ internal sealed class PayClaimHandler(IApplicationDbContext db, ICurrentUser use
     {
         var claim = await db.Claims.LoadAggregateAsync(request.ClaimId, cancellationToken);
         var now = clock.GetUtcNow();
-        claim.RecordPayment(now);
+        claim.RecordPayment(now, user.UserName);
         claim.AddNote($"Payment of {claim.PaidAmount:C} issued.", user.UserName, now);
         await db.SaveChangesAsync(cancellationToken);
         return ClaimDto.From(claim);
@@ -129,6 +130,7 @@ internal static class ClaimLoading
         await claims
             .Include(c => c.Policy).ThenInclude(p => p!.Customer)
             .Include(c => c.Notes)
+            .Include(c => c.Reserves)
             .FirstOrDefaultAsync(c => c.Id == id, cancellationToken)
         ?? throw new NotFoundException("Claim", id);
 }

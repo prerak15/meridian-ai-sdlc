@@ -15,6 +15,26 @@ describe('validation rules', () => {
     expect(rules.vin()('SHORT')).not.toBe(true)
   })
 
+  it('rejects negative numbers but allows zero', () => {
+    expect(rules.notNegative('Reserve amount')(-0.01)).toBe('Reserve amount cannot be negative')
+    expect(rules.notNegative('Reserve amount')(0)).toBe(true)
+    expect(rules.notNegative('Reserve amount')(12.5)).toBe(true)
+    expect(rules.notNegative('Reserve amount')('')).toBe(true)
+  })
+
+  it('rejects values above a limit, inclusive of the limit itself', () => {
+    const max = rules.max(30_000, 'Too much')
+    expect(max(30_000)).toBe(true)
+    expect(max(30_000.01)).toBe('Too much')
+    expect(max('')).toBe(true)
+  })
+
+  it('limits text length', () => {
+    expect(rules.maxLength(5)('abcde')).toBe(true)
+    expect(rules.maxLength(5)('abcdef')).toBe('Must be 5 characters or fewer')
+    expect(rules.maxLength(5)('')).toBe(true)
+  })
+
   it('validates US ZIP codes', () => {
     expect(rules.zip()('78701')).toBe(true)
     expect(rules.zip()('78701-1234')).toBe(true)

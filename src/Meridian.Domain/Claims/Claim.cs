@@ -1,3 +1,4 @@
+using System.Globalization;
 using Meridian.Domain.Common;
 using Meridian.Domain.Policies;
 
@@ -12,7 +13,15 @@ public sealed class Claim : AuditableEntity
     /// <summary>Settlements above this amount require a Claims Manager.</summary>
     public const decimal AdjusterAuthorityLimit = 25_000m;
 
+    public const int ReserveReasonMaxLength = 1000;
+
+    private const string ReleasedOnPaymentReason = "Reserve released: claim paid.";
+    private const string ReleasedOnDenialReason = "Reserve released: claim denied.";
+
+    private static readonly ClaimStatus[] ReservableStatuses = [ClaimStatus.Submitted, ClaimStatus.UnderReview, ClaimStatus.Approved];
+
     private readonly List<ClaimNote> _notes = [];
+    private readonly List<ClaimReserve> _reserves = [];
 
     private Claim() { } // EF Core
 
@@ -38,7 +47,13 @@ public sealed class Claim : AuditableEntity
     public string? DenialReason { get; private set; }
     public DateTimeOffset? ClosedAt { get; private set; }
 
+    /// <summary>The newest reserve amount; null when no reserve has ever been set.</summary>
+    public decimal? CurrentReserve { get; private set; }
+
     public IReadOnlyCollection<ClaimNote> Notes => _notes.AsReadOnly();
+
+    /// <summary>Reserve history, oldest first. Entries are only ever appended.</summary>
+    public IReadOnlyCollection<ClaimReserve> Reserves => _reserves.AsReadOnly();
 
     /// <summary>First Notice of Loss (FNOL).</summary>
     public static Claim Report(
@@ -117,19 +132,21 @@ public sealed class Claim : AuditableEntity
         return settlement;
     }
 
-    public void Deny(string reason)
+    public void Deny(string reason, string actor, DateTimeOffset now)
     {
         EnsureStatus("deny", ClaimStatus.UnderReview);
         DenialReason = Guard.NotBlank(reason, "Denial reason");
         Status = ClaimStatus.Denied;
+        ReleaseReserve(ReserveChangeKind.ReleasedOnDenial, ReleasedOnDenialReason, actor, now);
     }
 
-    public void RecordPayment(DateTimeOffset now)
+    public void RecordPayment(DateTimeOffset now, string actor)
     {
         EnsureStatus("pay", ClaimStatus.Approved);
         PaidAmount = ApprovedAmount;
         PaidAt = now;
         Status = ClaimStatus.Paid;
+        ReleaseReserve(ReserveChangeKind.ReleasedOnPayment, ReleasedOnPaymentReason, actor, now);
     }
 
     public void Close(DateTimeOffset now)
@@ -149,6 +166,45 @@ public sealed class Claim : AuditableEntity
         var note = new ClaimNote(text, author, now);
         _notes.Add(note);
         return note;
+    }
+
+    /// <summary>
+    /// Sets the claim's reserve: the estimate of what will still be paid on it. Allowed while the claim is open,
+    /// from $0.00 up to and including the coverage limit.
+    /// </summary>
+    public ClaimReserve SetReserve(decimal amount, string reason, string setBy, DateTimeOffset now)
+    {
+        if (!ReservableStatuses.Contains(Status))
+        {
+            throw new BusinessRuleException(
+                "reserve_not_allowed",
+                "A reserve can only be set on a claim that is submitted, under review or approved.");
+        }
+
+        var rounded = Money.Round(Guard.NotNegative(amount, "Reserve"));
+        if (rounded > CoverageLimit)
+        {
+            throw new BusinessRuleException(
+                "reserve_exceeds_limit",
+                string.Create(CultureInfo.GetCultureInfo("en-US"), $"A reserve cannot be more than the claim's coverage limit of {CoverageLimit:C}."));
+        }
+
+        var entry = new ClaimReserve(rounded, reason, ReserveChangeKind.Manual, setBy, now);
+        _reserves.Add(entry);
+        CurrentReserve = rounded;
+        return entry;
+    }
+
+    /// <summary>Releases a positive reserve to $0.00 when the claim is settled (paid or denied).</summary>
+    private void ReleaseReserve(ReserveChangeKind kind, string reason, string actor, DateTimeOffset now)
+    {
+        if (CurrentReserve is not > 0m)
+        {
+            return;
+        }
+
+        _reserves.Add(new ClaimReserve(0m, reason, kind, actor, now));
+        CurrentReserve = 0m;
     }
 
     private void EnsureStatus(string action, params ClaimStatus[] allowed)

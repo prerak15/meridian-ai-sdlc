@@ -1,5 +1,6 @@
 using Meridian.Application.Abstractions;
 using Meridian.Domain.Claims;
+using Meridian.Domain.Common;
 using Meridian.Domain.Policies;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,6 +16,7 @@ public sealed record DashboardSummaryDto(
     decimal GrossWrittenPremium,
     decimal PaidLosses,
     decimal LossRatio,
+    decimal OutstandingReserves,
     IReadOnlyList<CountByKey> PoliciesByProductLine,
     IReadOnlyList<CountByKey> ClaimsByStatus);
 
@@ -50,6 +52,11 @@ internal sealed class GetDashboardSummaryHandler(IApplicationDbContext db) : IRe
             .Select(c => c.PaidAmount!.Value)
             .ToListAsync(cancellationToken);
 
+        var openReserves = await db.Claims
+            .Where(c => OpenClaimStatuses.Contains(c.Status) && c.CurrentReserve != null)
+            .Select(c => c.CurrentReserve!.Value)
+            .ToListAsync(cancellationToken);
+
         var gwp = writtenPremiums.Sum();
         var paid = paidLosses.Sum();
 
@@ -61,6 +68,7 @@ internal sealed class GetDashboardSummaryHandler(IApplicationDbContext db) : IRe
             gwp,
             paid,
             gwp == 0 ? 0 : Math.Round(paid / gwp, 4),
+            Money.Round(openReserves.Sum()),
             [.. policyCounts.GroupBy(p => p.ProductLine).Select(g => new CountByKey(g.Key.ToString(), g.Sum(x => x.Count))).OrderBy(c => c.Key)],
             [.. claimCounts.OrderBy(c => c.Status).Select(c => new CountByKey(c.Status.ToString(), c.Count))]);
     }

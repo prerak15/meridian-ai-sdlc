@@ -4,6 +4,7 @@ import { claimsApi } from '@/api'
 import KeyValue from '@/components/KeyValue.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import StatusChip from '@/components/StatusChip.vue'
+import { useFieldErrors } from '@/composables/useFieldErrors'
 import { useAuthStore } from '@/stores/auth'
 import { useNotifyStore } from '@/stores/notify'
 import { useReferenceDataStore } from '@/stores/referenceData'
@@ -20,12 +21,35 @@ const reference = useReferenceDataStore()
 const claim = ref<Claim | null>(null)
 const loading = ref(true)
 const busy = ref(false)
-const dialog = ref<'assign' | 'approve' | 'deny' | null>(null)
+const dialog = ref<'assign' | 'approve' | 'deny' | 'reserve' | null>(null)
 const adjuster = ref<string | null>(null)
 const assessedLoss = ref<number | null>(null)
 const approvalNote = ref('')
 const denialReason = ref('')
 const newNote = ref('')
+const reserveAmount = ref<number | null>(null)
+const reserveReason = ref('')
+const { fieldErrors, clear: clearFieldErrors, handle: handleReserveError } = useFieldErrors()
+
+const RESERVE_REASON_MAX = 1000
+const reservableStatuses = ['Submitted', 'UnderReview', 'Approved']
+const canSetReserve = computed(
+  () => !!claim.value && auth.can('handleClaims') && reservableStatuses.includes(claim.value.status),
+)
+const reserveLimitMessage = computed(
+  () => `Reserve cannot be more than the ${formatCurrency(claim.value?.coverageLimit)} coverage limit`,
+)
+const reserveValid = computed(() => {
+  const amount = reserveAmount.value
+  const reason = reserveReason.value
+  return (
+    typeof amount === 'number' &&
+    amount >= 0 &&
+    amount <= (claim.value?.coverageLimit ?? 0) &&
+    reason.trim() !== '' &&
+    reason.length <= RESERVE_REASON_MAX
+  )
+})
 
 const authorityLimit = computed(() => reference.data?.adjusterAuthorityLimit ?? 25_000)
 const projectedSettlement = computed(() => {
@@ -77,6 +101,27 @@ function openApprove(): void {
   assessedLoss.value = claim.value?.claimedAmount ?? null
   approvalNote.value = ''
   dialog.value = 'approve'
+}
+
+function openReserve(): void {
+  reserveAmount.value = claim.value?.currentReserve ?? null
+  reserveReason.value = ''
+  clearFieldErrors()
+  dialog.value = 'reserve'
+}
+
+async function setReserve(): Promise<void> {
+  busy.value = true
+  clearFieldErrors()
+  try {
+    claim.value = await claimsApi.setReserve(props.id, Number(reserveAmount.value), reserveReason.value)
+    dialog.value = null
+    notify.success(`Reserve set to ${formatCurrency(claim.value.currentReserve)}`)
+  } catch (err) {
+    handleReserveError(err)
+  } finally {
+    busy.value = false
+  }
 }
 
 const assign = () => run(() => claimsApi.assign(props.id, adjuster.value ?? ''), `Assigned to ${adjuster.value}`)
@@ -154,6 +199,14 @@ onMounted(load)
             @click="close"
             >Close claim</v-btn
           >
+          <v-btn
+            v-if="canSetReserve"
+            variant="tonal"
+            prepend-icon="mdi-scale-balance"
+            data-testid="set-reserve"
+            @click="openReserve"
+            >{{ claim.currentReserve === null ? 'Set reserve' : 'Adjust reserve' }}</v-btn
+          >
         </template>
       </template>
     </PageHeader>
@@ -202,6 +255,12 @@ onMounted(load)
               /></v-col>
               <v-col cols="6"><KeyValue label="Paid" :value="formatCurrency(claim.paidAmount)" /></v-col>
               <v-col cols="6"><KeyValue label="Adjuster" :value="claim.assignedAdjuster ?? 'Unassigned'" /></v-col>
+              <v-col cols="6"
+                ><KeyValue
+                  label="Reserve"
+                  :value="claim.currentReserve === null ? 'No reserve set' : formatCurrency(claim.currentReserve)"
+                  data-testid="current-reserve"
+              /></v-col>
             </v-row>
             <v-alert v-if="claim.denialReason" type="error" variant="tonal" density="compact" class="mt-2">{{
               claim.denialReason
@@ -210,6 +269,36 @@ onMounted(load)
         </v-card>
       </v-col>
       <v-col cols="12" md="7">
+        <v-card variant="flat" border title="Reserve history" class="mb-4" data-testid="reserve-history">
+          <v-card-text>
+            <p v-if="claim.reserveHistory.length === 0" class="text-body-medium text-medium-emphasis">
+              No reserve has been set on this claim.
+            </p>
+            <v-table v-else density="compact">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th class="text-end">Amount</th>
+                  <th>Reason</th>
+                  <th>Set by</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="entry in claim.reserveHistory" :key="entry.id" data-testid="reserve-history-row">
+                  <td class="text-no-wrap">{{ formatDateTime(entry.setAt) }}</td>
+                  <td class="text-end text-no-wrap">{{ formatCurrency(entry.amount) }}</td>
+                  <td>
+                    {{ entry.reason }}
+                    <v-chip v-if="entry.kind !== 'Manual'" size="x-small" variant="outlined" class="ml-1"
+                      >Automatic</v-chip
+                    >
+                  </td>
+                  <td>{{ entry.setBy }}</td>
+                </tr>
+              </tbody>
+            </v-table>
+          </v-card-text>
+        </v-card>
         <v-card variant="flat" border title="Activity & notes">
           <v-card-text>
             <div v-if="claim.status !== 'Closed' && auth.can('reportClaims')" class="d-flex ga-2 mb-4">
@@ -303,6 +392,51 @@ onMounted(load)
           <v-btn variant="text" @click="dialog = null">Cancel</v-btn>
           <v-btn color="error" variant="flat" :loading="busy" :disabled="denialReason.trim().length < 10" @click="deny"
             >Deny claim</v-btn
+          >
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <v-dialog :model-value="dialog === 'reserve'" max-width="480" @update:model-value="dialog = null">
+      <v-card title="Set reserve">
+        <v-card-text>
+          <v-text-field
+            v-model.number="reserveAmount"
+            type="number"
+            prefix="$"
+            label="Reserve amount"
+            :hint="`Up to the ${formatCurrency(claim.coverageLimit)} coverage limit`"
+            persistent-hint
+            class="mb-2"
+            :rules="[
+              rules.required('Reserve amount'),
+              rules.notNegative('Reserve amount'),
+              rules.max(claim.coverageLimit, reserveLimitMessage),
+            ]"
+            :error-messages="fieldErrors.amount"
+          />
+          <v-textarea
+            v-model="reserveReason"
+            label="Reason"
+            rows="3"
+            :counter="RESERVE_REASON_MAX"
+            hint="Explain what changed. Don't include personal details."
+            persistent-hint
+            :rules="[rules.required('Reason'), rules.maxLength(RESERVE_REASON_MAX)]"
+            :error-messages="fieldErrors.reason"
+          />
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn variant="text" @click="dialog = null">Cancel</v-btn>
+          <v-btn
+            color="primary"
+            variant="flat"
+            :loading="busy"
+            :disabled="!reserveValid"
+            data-testid="confirm-reserve"
+            @click="setReserve"
+            >Set reserve</v-btn
           >
         </v-card-actions>
       </v-card>

@@ -105,7 +105,7 @@ internal sealed partial class DemoDataSeeder(
             {
                 c.AssignTo("adjuster");
                 c.Approve(4_850m, hasManagerAuthority: false);
-                c.RecordPayment(now.AddDays(-25));
+                c.RecordPayment(now.AddDays(-25), "adjuster");
                 c.Close(now.AddDays(-20));
             }, cancellationToken);
 
@@ -126,7 +126,7 @@ internal sealed partial class DemoDataSeeder(
             c =>
             {
                 c.AssignTo("adjuster");
-                c.Deny("Policy excludes unscheduled jewelry above sub-limit and no police report was filed within 72 hours.");
+                c.Deny("Policy excludes unscheduled jewelry above sub-limit and no police report was filed within 72 hours.", "adjuster", now.AddDays(-55));
             }, cancellationToken);
 
         await CreateClaimAsync(autoPolicies[4], CoverageType.PropertyDamageLiability, LossType.Liability, now.AddDays(-3),

@@ -90,6 +90,7 @@ export const claimsApi = {
   pay: (id: Guid) => post<Claim>(`/claims/${id}/pay`),
   close: (id: Guid) => post<Claim>(`/claims/${id}/close`),
   addNote: (id: Guid, text: string) => post<ClaimNote>(`/claims/${id}/notes`, { text }),
+  setReserve: (id: Guid, amount: number, reason: string) => post<Claim>(`/claims/${id}/reserves`, { amount, reason }),
 }
 
 export const auditApi = {

@@ -166,6 +166,17 @@ export interface ClaimNote {
   createdAt: IsoDateTime
 }
 
+export type ReserveChangeKind = 'Manual' | 'ReleasedOnPayment' | 'ReleasedOnDenial'
+
+export interface ClaimReserve {
+  id: Guid
+  amount: number
+  reason: string
+  kind: ReserveChangeKind
+  setBy: string
+  setAt: IsoDateTime
+}
+
 export interface ClaimSummary {
   id: Guid
   claimNumber: string
@@ -200,6 +211,10 @@ export interface Claim {
   denialReason: string | null
   closedAt: IsoDateTime | null
   notes: ClaimNote[]
+  /** Null when no reserve has ever been set. */
+  currentReserve: number | null
+  /** Newest first. */
+  reserveHistory: ClaimReserve[]
 }
 
 export interface ReportClaimInput {
@@ -224,6 +239,7 @@ export interface DashboardSummary {
   grossWrittenPremium: number
   paidLosses: number
   lossRatio: number
+  outstandingReserves: number
   policiesByProductLine: CountByKey[]
   claimsByStatus: CountByKey[]
 }

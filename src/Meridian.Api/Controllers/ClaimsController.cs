@@ -16,6 +16,8 @@ public sealed record DenyClaimRequest(string Reason);
 
 public sealed record AddNoteRequest(string Text);
 
+public sealed record SetReserveRequest(decimal Amount, string Reason);
+
 public sealed class ClaimsController(IDispatcher dispatcher) : ApiControllerBase(dispatcher)
 {
     [HttpGet]
@@ -74,6 +76,17 @@ public sealed class ClaimsController(IDispatcher dispatcher) : ApiControllerBase
     [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
     public async Task<ActionResult<ClaimDto>> Close(Guid id, CancellationToken ct) =>
         Ok(await Dispatcher.Send(new CloseClaimCommand(id), ct));
+
+    /// <summary>Sets the claim's reserve (estimated amount still to be paid). Appends to the reserve history.</summary>
+    [HttpPost("{id:guid}/reserves")]
+    [Authorize(Policy = Policies.HandleClaims)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<ActionResult<ClaimDto>> SetReserve(Guid id, SetReserveRequest request, CancellationToken ct) =>
+        Ok(await Dispatcher.Send(new SetClaimReserveCommand(id, request.Amount, request.Reason), ct));
 
     [HttpPost("{id:guid}/notes")]
     [Authorize(Policy = Policies.ReportClaims)]
