@@ -20,6 +20,6 @@ Owner: Application Security (fictitious). Version 1.0.
 6. **PII**: names, emails, phone, DOB, addresses, VINs never appear in logs or error messages. Log ids and numbers only.
 7. **Contract**: route `api/v{version}/<resource>`, nouns, lowercase; `ProducesResponseType` for 400/403/404/422; return
    DTOs, never entities. Breaking changes need a new API version.
-8. **Tests**: integration test per endpoint covering success, 400, 422 (with code), 403 for a persona without permission.
+8. **Tests**: integration test per endpoint covering success, 400, 401 with no user, 403 for a persona without permission, 422 (with code).
 
 Before reporting done, run `dotnet test --project tests/Meridian.IntegrationTests` and include the summary.

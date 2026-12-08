@@ -12,7 +12,9 @@ Windows PowerShell 5.1 (no `pwsh`), one command per line, never chain with `&&`;
 - Client (one at a time): `npm --prefix client run typecheck` · `npm --prefix client run lint` (0 warnings) · `npm --prefix client test`
 - Everything: `verify.ps1` (must finish with "VERIFY: PASSED"; the result is also in `.copilot-eval/verify/last.json`
   — read that, never redirect output with `>`/`*>`). Add `-IfStale` to reuse a passing run when no code changed
-  since (subagents and the final check use it).
+  since (subagents and the final check use it). It formats changed C# itself and runs the client checks alongside
+  the .NET steps: don't run `dotnet format` or the client checks again before it. `node --version` below 24: see
+  `scripts/use-node.ps1` (`MERIDIAN_NODE_HOME`).
 - One test class: `dotnet test --project tests/Meridian.UnitTests --filter-class "*PhoneSearchTests"` (seconds, not minutes)
 - App for checks: `app.ps1 start` (returns "APP: READY"), then always `app.ps1 stop`
 - Migration: `dotnet ef migrations add <Name> -p src/Meridian.Infrastructure -s src/Meridian.Api -o Persistence/Migrations`
@@ -20,7 +22,7 @@ Windows PowerShell 5.1 (no `pwsh`), one command per line, never chain with `&&`;
 ## Conventions
 - .NET 10, C# latest, nullable on, warnings are errors. Vue 3.5 + TypeScript strict, Vuetify 4, Pinia, Vite.
 - Money is always `decimal`, rounded with `Money.Round`. Date-only values are `DateOnly`. Time comes from `TimeProvider`.
-- Every state-changing endpoint needs `[Authorize(Policy = ...)]` and an integration test (success, 400, 422, 403).
+- Every state-changing endpoint needs `[Authorize(Policy = ...)]` and integration tests (success, 400, 401, 403, 422).
 - Business rule violations: `BusinessRuleException("snake_code", "message")` → 422. Input validation: FluentValidation → 400.
 - Every change has `intent/<ID>-<slug>/intent.md`, `spec.md` and an approved `plan.md` before code is written.
 
@@ -31,6 +33,9 @@ Windows PowerShell 5.1 (no `pwsh`), one command per line, never chain with `&&`;
   plan before an accepted spec, and any code before a plan a person approved.
 
 ## Running commands and subagents
+- Build starts in a **new chat** with the prompt the plan turn ended with; the approved plan.md is the context.
+- Git: never push, merge, rebase, tag, reset or write to GitHub (`push-gate` blocks pushing); commit, stash or create
+  a branch only when the engineer asks. Read-only git is always fine.
 - Inner loop: after each plan step run only what it touches (one test project/class, client typecheck or one test
   file); run the full `verify` once when all steps are done. Don't re-read files you just wrote.
 - Run checks in the **foreground**. Never end a turn to "wait for a notification": a subagent has no next turn, and
@@ -67,5 +72,5 @@ Windows PowerShell 5.1 (no `pwsh`), one command per line, never chain with `&&`;
 - Test: `dotnet test` and `npm --prefix client test` (all green; never skip or delete a failing test)
 - Lint: `npm --prefix client run lint` (zero warnings)
 Run `powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1` before reporting any task complete, and paste the
-output. If a test fails, fix the code, not the test. For UI changes, run the app and check the screen as the relevant
-persona.
+output. If a test fails, fix the code, not the test. For UI changes, the `verifier` checks the screen as the relevant
+persona (only it starts the app).
