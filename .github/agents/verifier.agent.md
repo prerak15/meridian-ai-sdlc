@@ -25,8 +25,9 @@ nothing you start in the background will ever report back to you. Work strictly 
 2. Read `.copilot-eval/verify/last.json`. It must show `"result":"PASSED"` (with a `startedAt` after step 1 unless
    step 1 printed "reused", and `"skipClient":false`). If it shows FAILED, read the last 60 lines of the `log` it
    names, then go to step 6 with `FAIL`.
-3. Start the app: `powershell -ExecutionPolicy Bypass -File .\scripts\app.ps1 start`. It returns by itself with
-   `APP: READY` or `APP: FAILED`.
+3. Start the app on freshly seeded demo data: `powershell -ExecutionPolicy Bypass -File .\scripts\app.ps1 start -ResetData`.
+   It drops and reseeds the development database (so "the seeded claim in status X" in plan.md is still in that status,
+   whatever earlier runs did), and returns by itself with `APP: READY` or `APP: FAILED`.
 4. Exercise the changed behaviour and the two nearest neighbouring flows as the relevant personas (agent, underwriter,
    adjuster, manager, admin): through the API (`Invoke-WebRequest -UseBasicParsing`) and, for UI changes, the
    Playwright browser tools. Compare with the change's `intent/<ID>-<slug>/spec.md` requirements and `plan.md` "Proof

@@ -11,6 +11,7 @@ Write `intent/<ID>-<slug>/plan.md`:
 ```markdown
 # Plan: <title> (from spec.md <date>)
 ID: <ID> · Size: <S|M|L> · Status: draft · Approved by: <name, date>
+Build model: <Claude Sonnet|Claude Opus|Claude Fable> · Effort: <medium|high|xhigh> — <one-line reason>
 
 ## Files that change
 (path — new/modified — why. Name the existing file used as the pattern to copy.)
@@ -48,6 +49,18 @@ each changed screen and of each state whose layout the spec describes; list the 
 - **L**: several areas (domain + API + UI + migration), or more than ~500 changed lines.
 When in doubt, choose the larger size.
 
+**Build model and effort** (the `Build model` line; the engineer picks them in the new Build chat before pasting the
+prompt). Name the model family; use the newest version of it the engineer's tool offers. Effort is the reasoning level
+where the tool lets you set it (Claude Code: `/model` or `/effort`; elsewhere the model picker's thinking setting).
+- **S** → Claude Sonnet, effort `medium`: small and well specified; a faster, cheaper model does it as well.
+- **M** → Claude Sonnet, effort `high`. If it touches authorization, money/rating, claim decisions, personal data or
+  the schema → Claude Opus, effort `high`.
+- **L** → Claude Opus, effort `high`; `xhigh` when it combines several of those risk areas (for example money and a
+  migration and a workflow change), or when the plan's riskiest step is hard to test.
+- **Claude Fable** (most capable, about twice Opus's price) only for an unusually hard, cross-cutting change, or when
+  Opus at `xhigh` has already failed at the plan; effort `high`.
+When in doubt, choose the stronger model, as with Size. Give the reason in a few words (the size and the risk areas).
+
 **Self-check before you show the plan.** Fix the plan until every line holds:
 - Every new or changed state-changing endpoint has integration tests for success, 400, 401 (no user, as in
   `tests/Meridian.IntegrationTests/PlatformTests.cs`), 403 and 422.
@@ -63,9 +76,11 @@ from the plan alone. The engineer approves by filling "Approved by" (a tech lead
 and commits plan.md — never fill "Approved by" or set `Status: approved` yourself, and do not start implementing in
 the same turn (the `approval-gate` hook blocks both, and blocks code edits until a person approves); it joins the audit trail and the local review checks the eventual diff against it.
 
-End your turn with a prompt the engineer pastes into a **new chat** once the plan is approved, so Build starts with a
-small, clean context, e.g.: "Implement intent/<ID>-<slug>/plan.md step by step. Follow AGENTS.md; after the last step
-run the full verify, then the subagents as AGENTS.md says."
+End your turn with the recommended Build model and effort (from the `Build model` line), and a prompt the engineer
+pastes into a **new chat** once the plan is approved, so Build starts with a small, clean context, e.g.:
+"Build with Claude Opus at effort `high` (Size L: money and a migration). Prompt for the new chat: Implement
+intent/<ID>-<slug>/plan.md step by step. Follow AGENTS.md; after the last step run the full verify, then the subagents
+as AGENTS.md says."
 
 During implementation, when the work departs from the plan, update plan.md in the same commit (the plan-sync hook
 enforces this).

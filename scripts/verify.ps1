@@ -7,7 +7,10 @@
            Agents run this in the FOREGROUND and read last.json; never redirect it with > or *> (UTF-16 on 5.1).
            Only one run at a time: a second run while one is in progress stops with "VERIFY: BLOCKED".
            C# whitespace is formatted here, once per run (changed .cs files under src/ and tests/, not Migrations/),
-           instead of after every edit: dotnet format takes ~15 s per call.
+           instead of after every edit: dotnet format takes ~15 s per call. Changed client files under client/src are
+           formatted here too, with Prettier only (~2 s; ESLint --fix would add ~20 s of type loading), so a file
+           written without the format-and-lint hook (a shell command, a generator) does not fail the 'client format
+           check' step and cost a whole second run.
            The client checks run alongside the .NET steps in one hidden process (its own log, verify-<…>.client.log,
            copied into the main log when it ends). Every step prints how long it took.
 .PARAMETER SkipClient  Only verify the .NET solution.
@@ -116,25 +119,49 @@ function Complete-ClientLane($Lane) {
     }
 }
 
-# Changed or new .cs files under src/ and tests/ (deleted ones skipped, renames by their new name), minus Migrations/.
-function Get-ChangedCSharpFiles {
+# Changed or new files under the given folders (deleted ones skipped, renames by their new name).
+function Get-ChangedFiles([string[]]$Folders) {
     $files = @()
-    foreach ($line in @(git status --porcelain --untracked-files=all -- src tests)) {
+    foreach ($line in @(git status --porcelain --untracked-files=all -- $Folders)) {
         if ($line.Length -lt 4 -or $line.Substring(0, 2).Contains('D')) { continue }
         $path = $line.Substring(3)
         $arrow = $path.IndexOf(' -> ')
         if ($arrow -ge 0) { $path = $path.Substring($arrow + 4) }
         $path = $path.Trim('"')
-        if ($path -like '*.cs' -and $path -notlike '*/Migrations/*' -and (Test-Path $path)) { $files += $path }
+        if (Test-Path $path) { $files += $path }
     }
     return $files
+}
+
+# Changed .cs files under src/ and tests/, minus Migrations/ (generated; never reformatted).
+function Get-ChangedCSharpFiles {
+    @(Get-ChangedFiles @('src', 'tests') | Where-Object { $_ -like '*.cs' -and $_ -notlike '*/Migrations/*' })
+}
+
+# Changed client/src files Prettier formats, relative to client/ (where its config lives).
+function Get-ChangedClientFiles {
+    @(Get-ChangedFiles @('client/src') | Where-Object { $_ -match '\.(ts|vue|js|mjs|json|css)$' } | ForEach-Object { $_.Substring('client/'.Length) })
+}
+
+# Prettier only: lint problems are still reported by the 'client lint' step.
+function Format-ClientFiles([string[]]$Files) {
+    Push-Location client
+    try { node node_modules/prettier/bin/prettier.cjs --write --log-level warn $Files }
+    finally { Pop-Location }
 }
 
 $clientLane = $null
 try {
     $changedCs = @(Get-ChangedCSharpFiles)
+    $changedClient = @()
+    if (-not $SkipClient) { $changedClient = @(Get-ChangedClientFiles) }
     if ($changedCs.Count -gt 0) {
         Run "dotnet format whitespace ($($changedCs.Count) changed C# file(s))" { dotnet format whitespace --folder --include $changedCs }
+    }
+    if ($changedClient.Count -gt 0) {
+        Run "client format ($($changedClient.Count) changed client file(s))" { Format-ClientFiles $changedClient }
+    }
+    if ($changedCs.Count -gt 0 -or $changedClient.Count -gt 0) {
         # Formatting rewrote files after the run started. stop-gate, verdict-gate and -IfStale count a run as current
         # only if it started after the newest code change, so the run starts now, after the formatting.
         $startedAt = (Get-Date).ToUniversalTime().ToString('o')

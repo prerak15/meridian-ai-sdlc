@@ -66,7 +66,8 @@ and the session ends waiting for you. That is the intended behaviour: accept the
    prompts; the hooks guard every action. With a solid plan the implementation is often a single pass.
 4. When the work departs from the plan, update plan.md in the same commit — the `plan-sync` hook blocks a commit whose
    code files aren't in the plan.
-5. Use subagents for repeated jobs: `researcher` for questions, `code-simplifier` once green (not for `Size: S`). For independent pieces,
+5. Use subagents for repeated jobs: `researcher` for questions, `code-simplifier` once the plan steps are done and
+   their targeted checks pass, before the full `verify` (not for `Size: S`). For independent pieces,
    use parallel worktrees (`git worktree add ../meridian-FEAT-03 -b feat/FEAT-03-…`); start with two or three and add
    sessions only while your review keeps up.
 6. **CLAUDE.md rule:** when Claude makes the same mistake twice, the correction goes into "Things Claude gets wrong"
@@ -79,9 +80,10 @@ and the session ends waiting for you. That is the intended behaviour: accept the
    the code. On `fix/*` branches the `protect-tests` hook blocks edits to existing tests.
 3. **UI work:** Claude uses the Playwright browser (MCP) to open the screen, compare, adjust — two or three rounds.
 4. Run the **`verifier`** subagent: fresh context, runs `verify` in the foreground, starts the app with
-   `scripts/app.ps1 start` (returns by itself) and always stops it with `app.ps1 stop`, reports mismatches with plan.md,
-   fixes nothing, and ends with `VERDICT: PASS|FAIL|BLOCKED`. A reply without a verdict is rejected by `verdict-gate`;
-   if it still comes back without one, the main agent runs `verify` itself instead of reporting status.
+   `scripts/app.ps1 start -ResetData` (fresh demo data; returns by itself) and always stops it with `app.ps1 stop`,
+   reports mismatches with plan.md, fixes nothing, and ends with `VERDICT: PASS|FAIL|BLOCKED`. A reply without a
+   verdict is rejected by `verdict-gate`; if it still comes back without one, the main agent runs `verify` itself
+   instead of reporting status.
 5. **Evals:** when AGENTS.md, a skill, an agent or a hook changes — or you change model — run `evals/` (see its README).
 
 ### Stage 5 · Deploy (local review only)
@@ -131,10 +133,11 @@ ones below narrows a check, and a check that could not finish reports BLOCKED, n
   guardrails in a single Node process (one process per tool call instead of six). Reads and searches skip the chain:
   every guardrail acts only on edits and commands. `format-and-lint` starts Prettier and ESLint directly from
   `client/node_modules`, in parallel, without npx or a shell; it does not format C# (~15 s per call on Windows).
-- **verify:** formats the changed C# files once per run, and runs the client checks alongside the .NET steps. Every
+- **verify:** formats the changed C# and client files once per run, and runs the client checks alongside the .NET steps. Every
   step prints its time: read those times before guessing where a run spends it.
 - **Checks:** during implementation run only the affected test project or class
-  (`dotnet test --project tests/Meridian.UnitTests --filter-class "*Name*"`); run the full `verify` once at the end.
+  (`dotnet test --project tests/Meridian.UnitTests --filter-class "*Name*"`); run the full `verify` once at the end,
+  after `code-simplifier`, so one run covers both.
   Subagents use `verify -IfStale`, which reuses that run when no code changed since, instead of rebuilding.
 - **Subagents:** after verify passes, `verifier` and `reviewer` run at the same time (only the verifier starts the app).
   The verifier reads screens with page snapshots plus a screenshot of each changed screen and of each state whose
