@@ -132,7 +132,6 @@ function Get-ChangedCSharpFiles {
 
 $clientLane = $null
 try {
-    if (-not $SkipClient) { $clientLane = Start-ClientLane }
     $changedCs = @(Get-ChangedCSharpFiles)
     if ($changedCs.Count -gt 0) {
         Run "dotnet format whitespace ($($changedCs.Count) changed C# file(s))" { dotnet format whitespace --folder --include $changedCs }
@@ -141,6 +140,9 @@ try {
         $startedAt = (Get-Date).ToUniversalTime().ToString('o')
         Save-Result 'RUNNING'
     }
+    # The client lane starts only now, after $startedAt is final: every check must read the files after the time the
+    # run records as its start, or a file saved in between would count as checked without having been.
+    if (-not $SkipClient) { $clientLane = Start-ClientLane }
     Run 'dotnet build (warnings are errors)' { dotnet build Meridian.slnx --nologo -v q }
     Run 'dotnet test (unit, integration, architecture)' { dotnet test --solution Meridian.slnx --no-build }
     Run 'EF model has no pending changes' { dotnet ef migrations has-pending-model-changes -p src/Meridian.Infrastructure -s src/Meridian.Api --no-build }
