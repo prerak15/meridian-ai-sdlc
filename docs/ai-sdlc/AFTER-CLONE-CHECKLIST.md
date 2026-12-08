@@ -93,7 +93,8 @@ Run `$LASTEXITCODE` after each: **0 = allowed, 2 = blocked**.
 ## H. On the first feature built after cloning (plan and subagents)
 - [ ] plan.md has a `Size:` in its header, a "Human applies" section (or "None"), and steps that run their tests red
       first; the plan turn ended with a prompt to paste into a **new chat** for Build.
-- [ ] `verifier` checked screens with page snapshots and took **one screenshot per changed screen**, no more;
+- [ ] `verifier` checked screens with page snapshots and took a screenshot of each changed screen (and of each state
+      whose layout the spec describes); any extra screenshot names the check it was for;
       it was the only agent that ran `app.ps1 start`, and it ran `app.ps1 stop`.
 - [ ] `reviewer` started only after `VERIFY: PASSED`; its reply has `Reviewed at`, `Files reviewed` (all changed
       files) and `Unplanned files`, and ends with a `VERDICT:` line.

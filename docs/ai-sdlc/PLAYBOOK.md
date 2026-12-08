@@ -137,9 +137,9 @@ ones below narrows a check, and a check that could not finish reports BLOCKED, n
   (`dotnet test --project tests/Meridian.UnitTests --filter-class "*Name*"`); run the full `verify` once at the end.
   Subagents use `verify -IfStale`, which reuses that run when no code changed since, instead of rebuilding.
 - **Subagents:** after verify passes, `verifier` and `reviewer` run at the same time (only the verifier starts the app).
-  The verifier reads screens with page snapshots plus one screenshot per changed screen. The reviewer reads the whole
-  diff once; after a fix it re-reviews only the files written since its `Reviewed at` time. No `code-simplifier`
-  for `Size: S`.
+  The verifier reads screens with page snapshots plus a screenshot of each changed screen and of each state whose
+  layout the spec describes. The reviewer reads the whole diff once; after a fix it re-reviews only the files written
+  since its `Reviewed at` time. No `code-simplifier` for `Size: S`.
 - **Prompts:** read-only commands (`Get-Content`, `Select-String`, `git --no-pager diff` …) are auto-approved in
   `.vscode/settings.json`, so the agent does not stall on an approval prompt while you are away.
 - **Sessions:** one chat per stage keeps each context small; a long single session re-sends its whole history on every

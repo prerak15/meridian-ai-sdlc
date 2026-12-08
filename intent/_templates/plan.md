@@ -26,5 +26,5 @@ test file (`npm --prefix client test -- <file>`). The full verify runs once, aft
 
 ## Proof of done
 (`powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1` passes once, after the last step. The verifier
-checks each changed screen as the named personas with page snapshots against the API response, plus one screenshot
-per changed screen; list the specific observable outcomes.)
+checks each changed screen as the named personas with page snapshots against the API response, plus a screenshot of
+each changed screen and of each state whose layout the spec describes; list the specific observable outcomes.)

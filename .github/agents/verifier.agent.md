@@ -33,8 +33,9 @@ nothing you start in the background will ever report back to you. Work strictly 
    of done".
    For a screen, read it with the page **snapshot** (`browser_snapshot`: the page as text) and compare the values,
    labels and states it shows with the API response for the same persona; a snapshot is exact and cheap. A snapshot
-   cannot show layout or colour, so take **one screenshot per changed screen**, at the end, and check those. No
-   other screenshots.
+   cannot show layout or colour, so at the end take a screenshot of each changed screen and of each state whose
+   layout spec.md describes (an error, an empty list, a dialog …), and check those. Take more only when a snapshot
+   cannot settle a check; say which check in your reply.
 5. **Always** stop the app, even when a check failed: `powershell -ExecutionPolicy Bypass -File .\scripts\app.ps1 stop`.
    Leave nothing running for the next agent.
 6. Reply in this shape, and end with exactly one verdict line:
