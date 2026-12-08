@@ -1,28 +1,17 @@
 <#
 .SYNOPSIS  Runs the API (http://localhost:5080) and the Vue client (http://localhost:5173) together.
            Runs on Windows PowerShell 5.1 (no PowerShell 7 required).
-.PARAMETER Database  Sqlite (default, zero setup, seeded) or LocalDb (SQL Server LocalDB, migrations applied).
-.PARAMETER ResetDb   Deletes the local SQLite database first so demo data is re-seeded.
+           The API uses SQL Server LocalDB (MeridianInsurance): migrations are applied on start and demo data is
+           seeded only when the database is empty. Data is kept between runs.
 .EXAMPLE   powershell -ExecutionPolicy Bypass -File .\scripts\run.ps1
-.EXAMPLE   powershell -ExecutionPolicy Bypass -File .\scripts\run.ps1 -Database LocalDb
 #>
-param(
-    [ValidateSet('Sqlite', 'LocalDb')] [string]$Database = 'Sqlite',
-    [switch]$ResetDb
-)
 $ErrorActionPreference = 'Continue'
 Set-Location (Split-Path $PSScriptRoot -Parent)
 
-if ($ResetDb) { Remove-Item 'src\Meridian.Api\meridian-dev.db*' -ErrorAction SilentlyContinue }
-
 $env:ASPNETCORE_ENVIRONMENT = 'Development'
 $env:ASPNETCORE_URLS = 'http://localhost:5080'
-if ($Database -eq 'LocalDb') {
-    $env:Database__Provider = 'SqlServer'
-    $env:ConnectionStrings__Meridian = 'Server=(localdb)\MSSQLLocalDB;Database=MeridianInsurance;Trusted_Connection=True;TrustServerCertificate=True'
-}
 
-Write-Host "Starting API ($Database) on http://localhost:5080 ..." -ForegroundColor Cyan
+Write-Host 'Starting API (LocalDB) on http://localhost:5080 ...' -ForegroundColor Cyan
 $api = Start-Process -FilePath 'dotnet' -ArgumentList @('run', '--project', 'src/Meridian.Api', '--no-launch-profile') -PassThru -NoNewWindow
 
 try {

@@ -3,7 +3,7 @@
 A sample **insurance policy administration and claims system** (fictitious carrier "Meridian Mutual") used to evaluate
 **Anthropic's AI-Native SDLC Playbook** with **Claude models in GitHub Copilot (VS Code) on Windows**.
 
-- **Backend:** .NET 10 LTS · ASP.NET Core · EF Core 10 (SQL Server / SQLite) · Clean Architecture
+- **Backend:** .NET 10 LTS · ASP.NET Core · EF Core 10 (SQL Server LocalDB for dev · in-memory SQLite for tests) · Clean Architecture
 - **Frontend:** Vue 3.5 · TypeScript 6 · Vite 8 · Vuetify 4 · Pinia 4 · Vue Router 5
 - **Quality:** 63 .NET tests (unit, integration, architecture) · 16 Vitest specs · warnings as errors · type-checked ESLint
 - **AI SDLC:** the playbook's Stages 1–5 (Deploy = local review only) — see [docs/ai-sdlc/PLAYBOOK.md](docs/ai-sdlc/PLAYBOOK.md)
@@ -24,7 +24,7 @@ audit trail with correlation ids, Serilog, OpenTelemetry, health checks, rate li
 seeded demo data.
 
 ## Quick start — Windows 11
-Prerequisites: .NET 10 SDK, Node.js 24 LTS, Git, VS Code with GitHub Copilot. Scripts run on the built-in
+Prerequisites: .NET 10 SDK, Node.js 24 LTS, Git, SQL Server Express LocalDB, VS Code with GitHub Copilot. Scripts run on the built-in
 Windows PowerShell 5.1 — PowerShell 7 is not needed.
 ```powershell
 winget install Microsoft.DotNet.SDK.10 OpenJS.NodeJS.LTS Git.Git Microsoft.VisualStudioCode
@@ -34,7 +34,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1 -DisablePush   # to
 powershell -ExecutionPolicy Bypass -File .\scripts\run.ps1                  # API http://localhost:5080 (Scalar: /scalar/v1) + UI http://localhost:5173
 powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1               # build, tests, EF model check, client checks → "VERIFY: PASSED"
 ```
-SQL Server LocalDB instead of SQLite: `powershell -ExecutionPolicy Bypass -File .\scripts\run.ps1 -Database LocalDb`. Reset demo data: `powershell -ExecutionPolicy Bypass -File .\scripts\run.ps1 -ResetDb`.
+The app uses SQL Server LocalDB (`(localdb)\MSSQLLocalDB`, database `MeridianInsurance`): migrations run on start, demo data is seeded once into an empty database, and data is kept between runs. No script deletes it.
 `-ExecutionPolicy Bypass` lets the scripts run without changing the machine's execution policy.
 Do not chain commands with `&&` in Windows PowerShell 5.1; run them one at a time.
 
@@ -61,7 +61,7 @@ intent/                      Artifact chain per change: <ID>-<slug>/intent.md �
 src/                         Domain · Application · Infrastructure · Api (.NET 10)
 tests/                       UnitTests · IntegrationTests · ArchitectureTests
 client/                      Vue SPA
-scripts/                     setup / run / verify / app / reset-db (Windows PowerShell 5.1)
+scripts/                     setup / run / verify / app (Windows PowerShell 5.1)
 evals/                       Agent eval tasks + checker (run locally)
 tools/copilot-evaluator/     Session logger, evaluator, tests
 tools/sdlc-evaluator/        Stage/subagent/hook checks, test timing, token cost → HTML report

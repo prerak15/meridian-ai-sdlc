@@ -10,7 +10,7 @@
 .EXAMPLE   powershell -ExecutionPolicy Bypass -File .\scripts\app.ps1 start
 .EXAMPLE   powershell -ExecutionPolicy Bypass -File .\scripts\app.ps1 stop
 #>
-param([ValidateSet('start', 'stop', 'status')] [string]$Action = 'status', [switch]$ResetDb)
+param([ValidateSet('start', 'stop', 'status')] [string]$Action = 'status')
 $ErrorActionPreference = 'Continue'
 Set-Location (Split-Path $PSScriptRoot -Parent)
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
@@ -48,7 +48,6 @@ switch ($Action) {
     }
     'start' {
         Stop-App   # never reuse a half-dead instance from an earlier session
-        if ($ResetDb) { Remove-Item 'src\Meridian.Api\meridian-dev.db*' -ErrorAction SilentlyContinue }
         $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
         $env:ASPNETCORE_ENVIRONMENT = 'Development'
         $env:ASPNETCORE_URLS = 'http://localhost:5080'

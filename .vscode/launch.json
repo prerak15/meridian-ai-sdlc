@@ -2,7 +2,7 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "API (SQLite, Development)",
+      "name": "API (LocalDB, Development)",
       "type": "coreclr",
       "request": "launch",
       "preLaunchTask": "build",
@@ -10,20 +10,6 @@
       "cwd": "${workspaceFolder}/src/Meridian.Api",
       "env": { "ASPNETCORE_ENVIRONMENT": "Development", "ASPNETCORE_URLS": "http://localhost:5080" },
       "serverReadyAction": { "action": "openExternally", "pattern": "Now listening on: (http://\\S+)", "uriFormat": "%s/scalar/v1" }
-    },
-    {
-      "name": "API (SQL Server LocalDB, Windows)",
-      "type": "coreclr",
-      "request": "launch",
-      "preLaunchTask": "build",
-      "program": "${workspaceFolder}/src/Meridian.Api/bin/Debug/net10.0/Meridian.Api.dll",
-      "cwd": "${workspaceFolder}/src/Meridian.Api",
-      "env": {
-        "ASPNETCORE_ENVIRONMENT": "Development",
-        "ASPNETCORE_URLS": "http://localhost:5080",
-        "Database__Provider": "SqlServer",
-        "ConnectionStrings__Meridian": "Server=(localdb)\\MSSQLLocalDB;Database=MeridianInsurance;Trusted_Connection=True;TrustServerCertificate=True"
-      }
     },
     { "name": "Client (Edge)", "type": "msedge", "request": "launch", "url": "http://localhost:5173", "webRoot": "${workspaceFolder}/client/src" },
     { "name": "Client (Chrome)", "type": "chrome", "request": "launch", "url": "http://localhost:5173", "webRoot": "${workspaceFolder}/client/src" }

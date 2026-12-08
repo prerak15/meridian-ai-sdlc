@@ -21,7 +21,7 @@ flowchart LR
     EF["EF Core 10 DbContext<br/>+ audit interceptor"]
     N["Document numbers"]
   end
-  DB[("SQL Server / LocalDB<br/>SQLite (dev & tests)")]
+  DB[("SQL Server / LocalDB (dev)<br/>in-memory SQLite (tests)")]
   OTel[["OTLP collector"]]
   SPA -- "/api/v1 (JSON, Bearer JWT)" --> MW --> C --> D --> H
   H --> E
@@ -60,7 +60,7 @@ flowchart LR
 ## Environments
 | Environment | Database | Auth | Notes |
 |---|---|---|---|
-| Development | SQLite file (seeded) or LocalDB | Dev persona tokens | Scalar UI at `/scalar/v1` |
+| Development | SQL Server LocalDB (migrated on start, seeded when empty) | Dev persona tokens | Scalar UI at `/scalar/v1` |
 | Testing (integration tests) | In-memory SQLite per test class | Dev tokens | Started via WebApplicationFactory |
 | Staging / Production | Azure SQL / SQL Server (migrations via pipeline) | Entra ID (`Authority`) | `InitializeOnStartup=false`, HSTS, OTLP export |
 

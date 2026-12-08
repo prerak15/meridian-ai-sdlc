@@ -6,7 +6,7 @@ public sealed class DatabaseOptions
 {
     public const string SectionName = "Database";
 
-    /// <summary>"SqlServer" (default for shared environments) or "Sqlite" (zero-setup local dev / tests).</summary>
+    /// <summary>"SqlServer" (default; LocalDB in development) or "Sqlite" (in-memory, integration tests only).</summary>
     [Required]
     [RegularExpression("^(SqlServer|Sqlite)$")]
     public string Provider { get; set; } = DatabaseProviders.SqlServer;

@@ -1,11 +1,10 @@
 <#
 .SYNOPSIS  One-time developer setup for Meridian. Runs on Windows PowerShell 5.1 (no PowerShell 7 required).
 .EXAMPLE   powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1
-.EXAMPLE   powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1 -CheckLocalDb
 .EXAMPLE   powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1 -DisablePush   # work computer: every git remote fetch-only
 .EXAMPLE   powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1 -Utf8Profile   # make new PowerShell windows UTF-8
 #>
-param([switch]$CheckLocalDb, [switch]$DisablePush, [switch]$Utf8Profile)
+param([switch]$DisablePush, [switch]$Utf8Profile)
 
 # Windows PowerShell 5.1 can turn a native command's stderr output into an error record; keep going and check
 # $LASTEXITCODE explicitly instead.
@@ -41,14 +40,13 @@ foreach ($tool in 'dotnet', 'git', 'node', 'npm.cmd') {
 }
 Write-Host ("PowerShell {0}  .NET SDK {1}  Node {2}  {3}" -f $PSVersionTable.PSVersion, (dotnet --version), $nodeVersion, (git --version))
 
-if ($CheckLocalDb) {
-    Step 'Checking SQL Server LocalDB'
-    if (-not (Get-Command sqllocaldb -ErrorAction SilentlyContinue)) {
-        Write-Warning 'sqllocaldb not found. Install SQL Server Express LocalDB, or keep using SQLite (the default).'
-    } else {
-        sqllocaldb start MSSQLLocalDB
-        sqllocaldb info MSSQLLocalDB
-    }
+# The app's database is SQL Server LocalDB; the tests use in-memory SQLite and do not need it.
+Step 'Checking SQL Server LocalDB'
+if (-not (Get-Command sqllocaldb -ErrorAction SilentlyContinue)) {
+    Write-Warning 'sqllocaldb not found. Install SQL Server Express LocalDB (SQL Server Express installer, or Visual Studio "Data storage and processing"); run.ps1 needs it, verify.ps1 does not.'
+} else {
+    sqllocaldb start MSSQLLocalDB
+    sqllocaldb info MSSQLLocalDB
 }
 
 Step 'Restoring .NET local tools (dotnet-ef) and packages'

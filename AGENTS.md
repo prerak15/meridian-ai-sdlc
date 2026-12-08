@@ -5,7 +5,7 @@ in `.github/`. Keep it under a page. When Claude makes a mistake twice, the corr
 
 ## Commands
 Windows PowerShell 5.1 (no `pwsh`), one command per line, never chain with `&&`; scripts run as
-`powershell -ExecutionPolicy Bypass -File .\scripts\<name>.ps1`. SQLite by default; SQL Server LocalDB optional.
+`powershell -ExecutionPolicy Bypass -File .\scripts\<name>.ps1`. The app runs on SQL Server LocalDB; tests use in-memory SQLite.
 - Setup: `setup.ps1` · Run: `run.ps1` → UI http://localhost:5173, API http://localhost:5080/scalar/v1
 - Build: `dotnet build Meridian.slnx` (must finish with "Build succeeded" and 0 warnings)
 - Test: `dotnet test` (must finish with "Test run summary: Passed!")
@@ -42,7 +42,7 @@ Windows PowerShell 5.1 (no `pwsh`), one command per line, never chain with `&&`;
 ## Architecture
 - `src/Meridian.Domain` holds entities and business rules (rating engine, policy and claim workflows); no dependencies.
 - `src/Meridian.Application/Features/<Area>/` holds one file per use case: request, validator, handler.
-- `src/Meridian.Infrastructure` holds EF Core (SQL Server; SQLite for dev and tests), migrations, audit interceptor.
+- `src/Meridian.Infrastructure` holds EF Core (SQL Server, LocalDB in dev; in-memory SQLite in tests), migrations, audit interceptor.
 - `src/Meridian.Api` holds thin controllers that call `Dispatcher.Send(...)`. `client/` is the Vue SPA; API calls only via `client/src/api/index.ts`.
 - `tests/` holds unit, integration (real HTTP + SQLite) and architecture tests (layering is enforced).
 
