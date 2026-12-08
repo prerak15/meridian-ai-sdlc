@@ -6,6 +6,8 @@
              .copilot-eval/verify/last.json                       { result: RUNNING|PASSED|FAILED|BLOCKED, ... }
            Agents run this in the FOREGROUND and read last.json; never redirect it with > or *> (UTF-16 on 5.1).
            Only one run at a time: a second run while one is in progress stops with "VERIFY: BLOCKED".
+           C# whitespace is formatted here, once per run (changed .cs files under src/ and tests/, not Migrations/),
+           instead of after every edit: dotnet format takes ~15 s per call.
 .PARAMETER SkipClient  Only verify the .NET solution.
 .PARAMETER IfStale     Reuse the last run instead of rebuilding when it PASSED on this commit and no code file
                        (src/, client/src/, tests/) changed since it started. Prints "VERIFY: PASSED (reused …)".
@@ -68,7 +70,29 @@ function Run([string]$Name, [scriptblock]$Command) {
     }
 }
 
+# Changed or new .cs files under src/ and tests/ (deleted ones skipped, renames by their new name), minus Migrations/.
+function Get-ChangedCSharpFiles {
+    $files = @()
+    foreach ($line in @(git status --porcelain --untracked-files=all -- src tests)) {
+        if ($line.Length -lt 4 -or $line.Substring(0, 2).Contains('D')) { continue }
+        $path = $line.Substring(3)
+        $arrow = $path.IndexOf(' -> ')
+        if ($arrow -ge 0) { $path = $path.Substring($arrow + 4) }
+        $path = $path.Trim('"')
+        if ($path -like '*.cs' -and $path -notlike '*/Migrations/*' -and (Test-Path $path)) { $files += $path }
+    }
+    return $files
+}
+
 try {
+    $changedCs = @(Get-ChangedCSharpFiles)
+    if ($changedCs.Count -gt 0) {
+        Run "dotnet format whitespace ($($changedCs.Count) changed C# file(s))" { dotnet format whitespace --folder --include $changedCs }
+        # Formatting rewrote files after the run started. stop-gate, verdict-gate and -IfStale count a run as current
+        # only if it started after the newest code change, so the run starts now, after the formatting.
+        $startedAt = (Get-Date).ToUniversalTime().ToString('o')
+        Save-Result 'RUNNING'
+    }
     Run 'dotnet build (warnings are errors)' { dotnet build Meridian.slnx --nologo -v q }
     Run 'dotnet test (unit, integration, architecture)' { dotnet test --solution Meridian.slnx --no-build }
     Run 'EF model has no pending changes' { dotnet ef migrations has-pending-model-changes -p src/Meridian.Infrastructure -s src/Meridian.Api --no-build }

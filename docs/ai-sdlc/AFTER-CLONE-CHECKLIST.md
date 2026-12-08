@@ -20,6 +20,13 @@ git log --oneline -1
       "Checking SQL Server LocalDB" step starts `MSSQLLocalDB` without a warning.
 - [ ] `powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1` ends with `VERIFY: PASSED`, and
       `Get-Content .copilot-eval\verify\last.json` shows `"result":"PASSED"`. This is the Windows baseline.
+      On a clean clone it has **no** `dotnet format whitespace` step (no changed C# files).
+- [ ] C# is formatted once per verify run, not after every edit:
+      `Add-Content src\Meridian.Domain\Policies\Policy.cs '   '` (a line of three spaces), then run `verify.ps1` again.
+      It shows `dotnet format whitespace (1 changed C# file(s))` and ends with `VERIFY: PASSED`;
+      `Select-String -Path src\Meridian.Domain\Policies\Policy.cs -Pattern ' +$'` then returns nothing (spaces removed).
+      Then `powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -IfStale` prints at once
+      `VERIFY: PASSED (reused the run started …)` instead of rerunning the tests. Finish with `git checkout -- src\Meridian.Domain\Policies\Policy.cs`.
 
 ## C. Dev database: persistent LocalDB, nothing deletes it
 - [ ] `powershell -ExecutionPolicy Bypass -File .\scripts\run.ps1` prints `Starting API (LocalDB)` and then
