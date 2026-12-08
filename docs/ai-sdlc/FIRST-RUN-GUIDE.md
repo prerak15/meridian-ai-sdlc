@@ -116,8 +116,9 @@ with the other model and nothing else changed, then compare the two runs (verify
   - `push-gate` matches command text; a commit message mentioning a push command can be blocked. Reword it.
 - **Watch:** hooks silently not firing (no `[push-gate]` block in check 7). Then the
   guardrails are not active — review the diff yourself.
-- **Watch:** `format-and-lint` makes each edit slower (type-aware ESLint per file). If it is too slow, change it to
-  Prettier only; ESLint still runs in `verify.ps1`.
+- **Watch:** `format-and-lint` makes each client edit slower (type-aware ESLint per file). If it is too slow, change it
+  to Prettier only; ESLint still runs in `verify.ps1`. C# is not formatted per edit (`dotnet format` took ~15 s a
+  call): `verify.ps1` formats the changed C# files once per run.
 - **Modify:** hooks are registered in `.github/hooks/sdlc-gates.json` and the scripts live in `.github/hooks/scripts/`;
   agents may not edit them — change them yourself and keep a note of why.
 

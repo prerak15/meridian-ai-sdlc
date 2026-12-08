@@ -124,13 +124,33 @@ decision.
 - Agents start and stop the app with `scripts/app.ps1 start|stop`, never `run.ps1` in a background terminal.
 
 ## Keeping a session fast
-- **Hooks:** `.github/hooks/sdlc-gates.json` registers one preToolUse command, `pre-tool.mjs`, which runs all six guardrails
-  in a single Node process (one process per tool call instead of six). `format-and-lint` starts Prettier and ESLint
-  directly from `client/node_modules`, in parallel, without npx or a shell.
+**Rule:** a speed-up may only skip work that is provably redundant (same commit, no file changed since). None of the
+ones below narrows a check, and a check that could not finish reports BLOCKED, never PASS.
+
+- **Hooks:** `.github/hooks/sdlc-gates.json` registers one preToolUse command, `pre-tool.mjs`, which runs all six
+  guardrails in a single Node process (one process per tool call instead of six). Reads and searches skip the chain:
+  every guardrail acts only on edits and commands. `format-and-lint` starts Prettier and ESLint directly from
+  `client/node_modules`, in parallel, without npx or a shell; it does not format C# (~15 s per call on Windows).
+- **verify:** formats the changed C# files once per run, and runs the client checks alongside the .NET steps. Every
+  step prints its time: read those times before guessing where a run spends it.
 - **Checks:** during implementation run only the affected test project or class
   (`dotnet test --project tests/Meridian.UnitTests --filter-class "*Name*"`); run the full `verify` once at the end.
-  The verifier uses `verify -IfStale`, which reuses that run when no code changed since, instead of rebuilding.
+  Subagents use `verify -IfStale`, which reuses that run when no code changed since, instead of rebuilding.
+- **Subagents:** after verify passes, `verifier` and `reviewer` run at the same time (only the verifier starts the app).
+  The verifier reads screens with page snapshots plus one screenshot per changed screen. The reviewer reads the whole
+  diff once; after a fix it re-reviews only the files written since its `Reviewed at` time. No `code-simplifier`
+  for `Size: S`.
 - **Prompts:** read-only commands (`Get-Content`, `Select-String`, `git --no-pager diff` …) are auto-approved in
   `.vscode/settings.json`, so the agent does not stall on an approval prompt while you are away.
 - **Sessions:** one chat per stage keeps each context small; a long single session re-sends its whole history on every
-  model request.
+  model request. Build starts in a new chat with the prompt the plan turn ends with.
+- **Node:** if an older Node comes first on PATH, set `MERIDIAN_NODE_HOME` (see `scripts/use-node.ps1`).
+- **The machine (an IT decision; no check changes):** antivirus scans every process start (~0.7 s each on the work
+  machine; every hook call and check starts several). Ask IT to exclude the repo, the NuGet cache (`%USERPROFILE%\.nuget\packages`) and the Node and
+  .NET folders; on Windows 11 a Dev Drive speeds up builds and `npm` further.
+
+**Baseline to compare against** (FEAT-12 on the Windows work machine, before these changes): agent time 60m42s
+(reference run 18m38s), Build turn 46m08s; subagents 153 s, 267 s and 348 s one after another; full verify twice (84 s
+and 73 s); `app.ps1 start` blocked 303 s; Node 22 failure ~51 s; a protected `.csproj` edit ~2m17s; review-fix loop
+plus second verify 5m14s; 20–54 s of hook time per tool call. Target: a simple feature end to end in ≤ 25 min of agent
+time. Record the next run's numbers in [EVALUATION-SCORECARD.md](EVALUATION-SCORECARD.md).
