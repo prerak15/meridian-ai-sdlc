@@ -87,7 +87,9 @@ Run `$LASTEXITCODE` after each: **0 = allowed, 2 = blocked**.
 - [ ] After that chat, `Get-ChildItem .copilot-eval\logs\session-*.jsonl -ErrorAction SilentlyContinue` returns nothing
       (no session logger any more).
 
-## H. On the first feature built after cloning (subagents)
+## H. On the first feature built after cloning (plan and subagents)
+- [ ] plan.md has a `Size:` in its header, a "Human applies" section (or "None"), and steps that run their tests red
+      first; the plan turn ended with a prompt to paste into a **new chat** for Build.
 - [ ] `verifier` checked screens with page snapshots and took **one screenshot per changed screen**, no more;
       it was the only agent that ran `app.ps1 start`, and it ran `app.ps1 stop`.
 - [ ] `reviewer` started only after `VERIFY: PASSED`; its reply has `Reviewed at`, `Files reviewed` (all changed

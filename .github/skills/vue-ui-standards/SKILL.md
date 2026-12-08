@@ -20,3 +20,6 @@ Owner: Digital experience team (fictitious). Version 1.0.
 - Add `data-testid` for anything a test needs; specs in `__tests__/*.spec.ts`.
 - Verify by running, one at a time: `npm --prefix client run typecheck`, `npm --prefix client run lint`,
   `npm --prefix client test` (Windows PowerShell 5.1 has no `&&`). Then check the screen in the browser as the relevant persona.
+- The screen check is the `verifier`'s: it reads each changed screen with the Playwright page snapshot (text, exact
+  values) against the API response, and takes one screenshot per changed screen for layout and colour. Keep labels,
+  `aria-label`s and `data-testid`s meaningful: the snapshot is how the screen is read.
