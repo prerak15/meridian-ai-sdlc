@@ -27,6 +27,18 @@ git log --oneline -1
       `Select-String -Path src\Meridian.Domain\Policies\Policy.cs -Pattern ' +$'` then returns nothing (spaces removed).
       Then `powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -IfStale` prints at once
       `VERIFY: PASSED (reused the run started …)` instead of rerunning the tests. Finish with `git checkout -- src\Meridian.Domain\Policies\Policy.cs`.
+- [ ] The client checks run alongside the .NET steps: in the last run's output every step ends with its time, e.g.
+      `(41.2 s)`, and after the EF step comes `==> client checks (ran alongside the .NET steps)` with the four client
+      steps (`==> client typecheck` … `==> client tests`) and `(client lane … s; verify waited … s for it)`.
+      `Get-ChildItem .copilot-eval\verify\*.client.log` lists one file per run. Note both times in the result.
+- [ ] A client failure is named: `Set-Content client\src\lint-probe.ts "console.log('probe')"` (typecheck passes,
+      lint does not), run `verify.ps1`: it ends with `VERIFY: FAILED at 'client lint'`, and `last.json` has
+      `"failedStep":"client lint"`. Finish with `Remove-Item client\src\lint-probe.ts`.
+- [ ] A .NET failure stops the client lane: `Set-Content src\Meridian.Domain\BuildProbe.cs "class BuildProbe { void M() { int x; } }"`
+      (an unused variable, so the build fails), run `verify.ps1`: it ends with
+      `VERIFY: FAILED at 'dotnet build (warnings are errors)'`. Right after,
+      `Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -match 'vue-tsc|eslint|prettier|vitest' }`
+      returns nothing. Finish with `Remove-Item src\Meridian.Domain\BuildProbe.cs`.
 
 ## C. Dev database: persistent LocalDB, nothing deletes it
 - [ ] `powershell -ExecutionPolicy Bypass -File .\scripts\run.ps1` prints `Starting API (LocalDB)` and then

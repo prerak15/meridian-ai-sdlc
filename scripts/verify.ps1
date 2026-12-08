@@ -8,6 +8,8 @@
            Only one run at a time: a second run while one is in progress stops with "VERIFY: BLOCKED".
            C# whitespace is formatted here, once per run (changed .cs files under src/ and tests/, not Migrations/),
            instead of after every edit: dotnet format takes ~15 s per call.
+           The client checks run alongside the .NET steps in one hidden process (its own log, verify-<…>.client.log,
+           copied into the main log when it ends). Every step prints how long it took.
 .PARAMETER SkipClient  Only verify the .NET solution.
 .PARAMETER IfStale     Reuse the last run instead of rebuilding when it PASSED on this commit and no code file
                        (src/, client/src/, tests/) changed since it started. Prints "VERIFY: PASSED (reused …)".
@@ -57,16 +59,59 @@ if (Test-Path $resultFile) {
 }
 Save-Result 'RUNNING'
 
+function Fail([string]$Step, [int]$Code) {
+    Out-Line "VERIFY: FAILED at '$Step' (exit code $Code)"
+    Out-Line "Log: $log"
+    Save-Result 'FAILED' $Step $Code
+    exit 1
+}
+
 function Run([string]$Name, [scriptblock]$Command) {
     Out-Line ''
     Out-Line "==> $Name"
+    $watch = [Diagnostics.Stopwatch]::StartNew()
     & $Command 2>&1 | ForEach-Object { Out-Line ([string]$_) }
     $code = $LASTEXITCODE
-    if ($code -ne 0) {
-        Out-Line "VERIFY: FAILED at '$Name' (exit code $code)"
-        Out-Line "Log: $log"
-        Save-Result 'FAILED' $Name $code
-        exit 1
+    Out-Line ('    ({0:N1} s)' -f $watch.Elapsed.TotalSeconds)
+    if ($code -ne 0) { Fail $Name $code }
+    # Report a client failure between .NET steps rather than after all of them.
+    if ($clientLane -and $clientLane.HasExited -and $clientLane.ExitCode -ne 0) { Complete-ClientLane $clientLane }
+}
+
+# The client checks need nothing from the .NET steps, so they run alongside them: one hidden cmd.exe runs typecheck,
+# lint, format check and tests in order and stops at the first failure (&&). Each step first echoes "==> <step>", so
+# a failure is named by the last marker in the lane's log. One lane, not one process per step: splitting it was tried
+# on Windows and gave no further gain (the steps compete for the same CPU).
+$clientLog = [IO.Path]::ChangeExtension($log, '.client.log')
+$clientSteps = [ordered]@{
+    'client typecheck'    = 'typecheck'
+    'client lint'         = 'lint'
+    'client format check' = 'format:check'
+    'client tests'        = 'test'
+}
+function Start-ClientLane {
+    $chain = @($clientSteps.Keys | ForEach-Object { "echo ==^> $_&& call npm.cmd --prefix client run $($clientSteps[$_])" }) -join '&& '
+    # /s: cmd.exe drops only the outer pair of quotes, so the quoted log path inside survives.
+    $p = Start-Process -FilePath $env:ComSpec -WindowStyle Hidden -PassThru -WorkingDirectory (Get-Location).Path `
+        -ArgumentList "/d /s /c `"($chain) 1>`"$clientLog`" 2>&1`""
+    $null = $p.Handle   # Windows PowerShell 5.1 reports ExitCode only if the handle was opened while the process ran.
+    return $p
+}
+function Complete-ClientLane($Lane) {
+    Out-Line ''
+    Out-Line '==> client checks (ran alongside the .NET steps)'
+    $wait = [Diagnostics.Stopwatch]::StartNew()
+    $Lane.WaitForExit()
+    $lines = @()
+    if (Test-Path $clientLog) { $lines = @([IO.File]::ReadAllLines($clientLog, $utf8)) }
+    foreach ($line in $lines) { Out-Line $line }
+    Out-Line ('    (client lane {0:N1} s; verify waited {1:N1} s for it)' -f `
+        ($Lane.ExitTime - $Lane.StartTime).TotalSeconds, $wait.Elapsed.TotalSeconds)
+    if ($Lane.ExitCode -ne 0) {
+        $step = 'client checks'
+        $marker = @($lines | Where-Object { $_ -like '==> *' }) | Select-Object -Last 1
+        if ($marker) { $step = $marker.Substring(4).Trim() }
+        Fail $step $Lane.ExitCode
     }
 }
 
@@ -84,7 +129,9 @@ function Get-ChangedCSharpFiles {
     return $files
 }
 
+$clientLane = $null
 try {
+    if (-not $SkipClient) { $clientLane = Start-ClientLane }
     $changedCs = @(Get-ChangedCSharpFiles)
     if ($changedCs.Count -gt 0) {
         Run "dotnet format whitespace ($($changedCs.Count) changed C# file(s))" { dotnet format whitespace --folder --include $changedCs }
@@ -96,12 +143,7 @@ try {
     Run 'dotnet build (warnings are errors)' { dotnet build Meridian.slnx --nologo -v q }
     Run 'dotnet test (unit, integration, architecture)' { dotnet test --solution Meridian.slnx --no-build }
     Run 'EF model has no pending changes' { dotnet ef migrations has-pending-model-changes -p src/Meridian.Infrastructure -s src/Meridian.Api --no-build }
-    if (-not $SkipClient) {
-        Run 'client typecheck' { npm.cmd --prefix client run typecheck }
-        Run 'client lint' { npm.cmd --prefix client run lint }
-        Run 'client format check' { npm.cmd --prefix client run format:check }
-        Run 'client tests' { npm.cmd --prefix client test }
-    }
+    if ($clientLane) { Complete-ClientLane $clientLane }
     Out-Line ''
     Out-Line 'VERIFY: PASSED'
     Out-Line "Log: $log"
@@ -109,6 +151,8 @@ try {
     exit 0
 }
 finally {
+    # A failed .NET step or Ctrl+C must not leave the client lane running (/T: cmd.exe and the node processes under it).
+    if ($clientLane -and -not $clientLane.HasExited) { taskkill /T /F /PID $clientLane.Id 2>&1 | Out-Null }
     # Ctrl+C or a killed terminal must not leave a stale RUNNING record behind.
     try {
         $now = Get-Content $resultFile -Raw -Encoding UTF8 | ConvertFrom-Json
