@@ -1,5 +1,6 @@
 # Intent: Claim reserves
-ID: FEAT-06 · Author: Claude (drafted with prerak, engineer, from the ticket) · Date: 2026-12-09 · Status: draft
+ID: FEAT-06 · Author: Claude (drafted with prerak, engineer, from the ticket) · Date: 2026-12-09
+Status: accepted · Accepted by: prerak, 2026-12-09
 Source: ticket FEAT-06
 
 ## Problem
