@@ -3,6 +3,8 @@
 // Speed matters: this runs after every edit. Prettier and ESLint are started straight from client/node_modules with
 // this Node (no npx lookup, no cmd.exe shell on Windows) and in parallel; the ESLint config skips formatting rules,
 // so the two never fight over the same lines.
+// C# is not formatted here: `dotnet format` takes ~15 s per call on Windows. scripts/verify.ps1 formats the changed
+// .cs files once instead.
 import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
@@ -37,8 +39,6 @@ await Promise.all(
         /\.(ts|vue)$/.test(rel) ? clientTool('node_modules/eslint/bin/eslint.js', 'eslint', ['--fix', rel]) : Promise.resolve('formatted'),
       ])
       result = lint
-    } else if (/\.cs$/.test(path)) {
-      result = await run('dotnet', ['format', 'whitespace', '--folder', '--include', path], '.')
     }
     const ok = result === 'ok' || result === 'formatted' || result === 'skipped'
     record('format-and-lint', ok ? 'ok' : 'issues', { path, result })
