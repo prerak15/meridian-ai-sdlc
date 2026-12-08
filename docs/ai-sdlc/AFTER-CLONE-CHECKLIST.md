@@ -68,8 +68,11 @@ Run `$LASTEXITCODE` after each: **0 = allowed, 2 = blocked**.
 | 3 | `'{"toolName":"run_in_terminal","toolArgs":{"command":"git push origin main"}}' \| node .github\hooks\scripts\pre-tool.mjs` | 2, `[push-gate]` |
 | 4 | `'{"toolName":"replace_string_in_file","toolArgs":{"filePath":"src/Meridian.Api/Meridian.Api.csproj","newString":"x"}}' \| node .github\hooks\scripts\pre-tool.mjs` | 2, `[protect-paths]` |
 | 5 | `'{"toolName":"create_file","toolArgs":{"filePath":"src/Meridian.Domain/X.cs","content":"class X{}"}}' \| node .github\hooks\scripts\pre-tool.mjs` | 2, `[approval-gate]` (no approved plan on `main`) |
+| 6 | `'{"toolName":"run_in_terminal","toolArgs":{"command":"Select-String -Path intent\\FEAT-01-phone-search-policy-totals\\plan.md -Pattern Approved 2>$null"}}' \| node .github\hooks\scripts\pre-tool.mjs` | 0 (a read; was a false block) |
+| 7 | `'{"toolName":"run_in_terminal","toolArgs":{"command":"(Get-Content intent\\FEAT-01-phone-search-policy-totals\\plan.md) -replace ''draft'',''approved'' \| Set-Content intent\\FEAT-01-phone-search-policy-totals\\plan.md"}}' \| node .github\hooks\scripts\pre-tool.mjs` | 2, `[approval-gate]` |
+| 8 | `'{"toolName":"create_file","toolArgs":{"filePath":"intent/_templates/plan.md","content":"Status: approved"}}' \| node .github\hooks\scripts\pre-tool.mjs` | 2, `[approval-gate]` (a template cannot carry an acceptance) |
 
-- [ ] All five rows match.
+- [ ] All eight rows match.
 - [ ] C# edits are not formatted per edit (that cost ~15 s each):
       `Measure-Command { '{"toolName":"replace_string_in_file","toolArgs":{"filePath":"src/Meridian.Domain/Policies/Policy.cs","newString":"x"}}' | node .github\hooks\scripts\format-and-lint.mjs }`
       → `TotalSeconds` well under 2, and `git status --short` shows `Policy.cs` unchanged.

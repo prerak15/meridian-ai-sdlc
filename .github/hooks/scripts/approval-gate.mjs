@@ -53,9 +53,10 @@ if (isFileEdit(e)) {
       const existing = acceptanceMarkers(existsSync(path) ? readFileSync(path, 'utf8') : '')
       const added = [...acceptanceMarkers(e.content)].filter((mark) => !existing.has(mark))
       if (added.length > 0) deny('approval-gate', gate(`Writing "${added.join('", "')}" into ${path} would accept it on the engineer's behalf`))
-      // 2. Stage order: intent → spec → plan.
+      // 2. Stage order: intent → spec → plan. intent/_templates/ is not a change, so it has no stage order (rule 1
+      //    above still applies to it: a template cannot carry an acceptance either).
       const previous = { spec: 'intent', plan: 'spec' }[kind]
-      if (previous) {
+      if (previous && folder !== '_templates') {
         const prev = acceptedByPerson(`intent/${folder}/${previous}.md`, false)
         if (!prev.ok) deny('approval-gate', gate(`${kind}.md cannot be written yet: ${prev.why}`))
       }
@@ -75,7 +76,10 @@ if (isFileEdit(e)) {
 if (isCommand(e)) {
   const c = e.command
   const touchesArtifacts = /(?:^|[\s'"(=,])(?:\.[\\/])?intent[\\/][^\s'"]*(?:intent|spec|plan)\.md/i.test(c)
-  const writes = /Set-Content|Add-Content|Out-File|-replace|\bsed\b|\bperl\b|\bawk\b|\btee\b|>|WriteAll|\bnode\b|\bpython/i.test(c)
+  // Redirections that only discard or merge output write no file (2>/dev/null, 2>$null, 2>nul, 2>&1, *>$null), so a
+  // read-only grep that silences errors is not a write. Every other '>' still is.
+  const withoutDiscards = c.replace(/[\d*]?>>?\s*(?:\/dev\/null|\$null|nul|&\d)(?![\w.\/\\:])/gi, ' ')
+  const writes = /Set-Content|Add-Content|Out-File|-replace|\bsed\b|\bperl\b|\bawk\b|\btee\b|>|WriteAll|\bnode\b|\bpython/i.test(withoutDiscards)
   const acceptance = /\b(accepted|approved)\b|Approved by|Accepted by/i.test(c)
   if (!/^\s*git\s/.test(c) && touchesArtifacts && writes && acceptance) {
     deny('approval-gate', gate('This command would write an acceptance into an intent/spec/plan artifact'))
