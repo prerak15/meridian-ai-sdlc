@@ -1,6 +1,6 @@
 // PreToolUse runner: runs every guardrail in ONE Node process per tool call instead of one process per hook.
 // On Windows each Node start (plus antivirus scanning) costs a few hundred milliseconds, and an agent session makes
-// hundreds of tool calls. Each hook file still works on its own (the SDLC evaluator tests them one by one).
+// hundreds of tool calls. Each hook file still works on its own.
 // The first deny wins and ends the process exactly as the hook would on its own; a hook that crashes is logged and
 // skipped (fail open, as a crashing standalone hook would be).
 import { ALLOW, allow, record } from './lib.mjs'

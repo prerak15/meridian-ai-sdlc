@@ -115,8 +115,12 @@ export function git(...args) {
   return gitCache.get(key)
 }
 
-/** Records every gate decision so the Copilot evaluator can report which hooks fired. */
+/**
+ * Records every gate decision to .copilot-eval/logs/hook-decisions.jsonl, only when MERIDIAN_HOOK_LOG=1 is set
+ * (for debugging a hook). Off by default: nothing reads the log.
+ */
 export function record(hook, decision, detail) {
+  if (process.env.MERIDIAN_HOOK_LOG !== '1') return
   try {
     const dir = join(git('rev-parse', '--show-toplevel') || '.', '.copilot-eval', 'logs')
     mkdirSync(dir, { recursive: true })

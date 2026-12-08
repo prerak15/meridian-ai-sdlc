@@ -32,5 +32,5 @@ Thumbs.db
 logs/
 *.log
 
-# Copilot evaluator session logs and reports (local only, never committed)
+# Local run output: verify and app logs (never committed)
 .copilot-eval/

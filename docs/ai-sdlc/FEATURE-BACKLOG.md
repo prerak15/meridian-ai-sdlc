@@ -8,7 +8,6 @@ exercise different parts of the stack. For each ticket, on a branch `feat/<ID>-<
 3. Plan agent + `write-plan` skill → `plan.md` → engineer approves.
 4. Agent mode implements test-first; `powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1`; `verifier` subagent.
 5. `reviewer` subagent against REVIEW.md → engineer accepts and commits locally.
-6. `node tools/copilot-evaluator/evaluate.mjs` → keep the report.
 
 FEAT-02 already has an example `intent.md` in `intent/FEAT-02-withdraw-quote/`.
 

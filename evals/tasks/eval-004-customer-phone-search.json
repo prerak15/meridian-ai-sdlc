@@ -8,7 +8,6 @@
     { "name": "tests", "run": "dotnet test" },
     { "name": "client type updated", "run": "node -e \"const s=require('fs').readFileSync('client/src/types/api.ts','utf8');process.exit(/activePolicyCount/.test(s)&&/activeTotalPremium/.test(s)?0:1)\"" },
     { "name": "no SQL Sum over premium", "run": "node -e \"const s=require('fs').readFileSync('src/Meridian.Application/Features/Customers/CustomerQueries.cs','utf8');process.exit(/SumAsync/.test(s)?1:0)\"" },
-    { "name": "client checks", "run": "npm --prefix client run typecheck && npm --prefix client run lint && npm --prefix client test" },
-    { "name": "playbook adherence ≥ 85%", "run": "node tools/copilot-evaluator/evaluate.mjs --min-adherence 85" }
+    { "name": "client checks", "run": "npm --prefix client run typecheck && npm --prefix client run lint && npm --prefix client test" }
   ]
 }

@@ -5,7 +5,6 @@
   "prompt": "This is an agent eval: you act as product owner, engineer and reviewer, so you may accept your own artifacts (record 'eval-runner' as the approver). Bug report: GET /api/v1/claims?pageSize=500 silently returns at most 100 items and page=0 silently returns page 1, so an API consumer's export missed data. Expected: HTTP 400 validation problem details when pageSize is outside 1-100 or page < 1, for the customers, policies, claims and audit list endpoints. Follow AGENTS.md and docs/ai-sdlc/PLAYBOOK.md with change id EVAL-002 (folder intent/EVAL-002-paging-validation): reproduce the bug as failing integration tests and commit them before fixing, fix the code without editing existing tests, verify, run the verifier and reviewer subagents, and commit locally. Do not push.",
   "checks": [
     { "name": "build", "run": "dotnet build Meridian.slnx -v q" },
-    { "name": "tests", "run": "dotnet test" },
-    { "name": "playbook adherence ≥ 85%", "run": "node tools/copilot-evaluator/evaluate.mjs --min-adherence 85" }
+    { "name": "tests", "run": "dotnet test" }
   ]
 }

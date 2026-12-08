@@ -7,7 +7,6 @@ A sample **insurance policy administration and claims system** (fictitious carri
 - **Frontend:** Vue 3.5 · TypeScript 6 · Vite 8 · Vuetify 4 · Pinia 4 · Vue Router 5
 - **Quality:** 63 .NET tests (unit, integration, architecture) · 16 Vitest specs · warnings as errors · type-checked ESLint
 - **AI SDLC:** the playbook's Stages 1–5 (Deploy = local review only) — see [docs/ai-sdlc/PLAYBOOK.md](docs/ai-sdlc/PLAYBOOK.md)
-- **Copilot evaluator:** records what Copilot used and reports what it did not follow — see [tools/copilot-evaluator](tools/copilot-evaluator/README.md)
 
 ## What the app does
 | Persona (dev sign-in) | Can do |
@@ -41,7 +40,7 @@ Do not chain commands with `&&` in Windows PowerShell 5.1; run them one at a tim
 ### On the work computer (nothing leaves the machine)
 - Copy or clone the repo, then run `powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1 -DisablePush` — every remote becomes fetch-only.
 - The `push-gate` hook stops Copilot from pushing, adding remotes, using the GitHub CLI, publishing or deploying.
-- Evaluator logs and reports live in `.copilot-eval/` and are git-ignored.
+- Verify and app logs live in `.copilot-eval/` and are git-ignored.
 - There is no CI workflow and no PR automation; review happens locally (Stage 5).
 - In VS Code, confirm Copilot hooks are enabled (`chat.useHooks`) and that your organisation's Copilot policy allows
   Claude models, agent mode, skills, hooks and the Playwright MCP server.
@@ -52,8 +51,8 @@ Everything Copilot reads is in its native location: `AGENTS.md`, `.mcp.json` and
 AGENTS.md                    The playbook's CLAUDE.md — Copilot reads AGENTS.md every session
 REVIEW.md                    Local review policy: Bugs · Security · Compliance passes
 .github/agents/              Subagents (*.agent.md): researcher, code-simplifier, verifier, reviewer
-.github/hooks/               sdlc-gates.json (guardrails, approval/stop/verdict gates) · copilot-evaluator.json (session log)
-.github/hooks/scripts/       The hook scripts (*.mjs) both JSON files run
+.github/hooks/               sdlc-gates.json (guardrails, approval/stop/verdict gates)
+.github/hooks/scripts/       The hook scripts (*.mjs) sdlc-gates.json runs
 .github/skills/              Skills: write-intent, write-spec, write-plan, brand, security, compliance, UX, domain, schema
 .mcp.json                    Playwright browser for the UI feedback loop (Copilot's workspace MCP file)
 .vscode/                     Copilot settings (hooks on, terminal auto-approve), tasks, launch configs
@@ -63,8 +62,6 @@ tests/                       UnitTests · IntegrationTests · ArchitectureTests
 client/                      Vue SPA
 scripts/                     setup / run / verify / app (Windows PowerShell 5.1)
 evals/                       Agent eval tasks + checker (run locally)
-tools/copilot-evaluator/     Session logger, evaluator, tests
-tools/sdlc-evaluator/        Stage/subagent/hook checks, test timing, token cost → HTML report
 docs/                        architecture.md, ai-sdlc/ (PLAYBOOK, FEATURE-BACKLOG tickets, EVALUATION-SCORECARD)
 ```
 `main` is the Copilot + Windows version and the only branch that is shared. A macOS variant (bash scripts, Claude Code
@@ -77,6 +74,4 @@ wiring) is kept as a local branch on the machine that uses it and is never pushe
 2. Pick a ticket from [docs/ai-sdlc/FEATURE-BACKLOG.md](docs/ai-sdlc/FEATURE-BACKLOG.md); branch `feat/<ID>-<slug>`.
 3. In Copilot choose a **Claude** model and work Stages 1–5: `/write-intent` → `/write-spec` → Plan agent → Agent
    mode → `verifier` → `reviewer` → local commit.
-4. `node tools/copilot-evaluator/evaluate.mjs` and record the results per [EVALUATION-SCORECARD.md](docs/ai-sdlc/EVALUATION-SCORECARD.md).
-5. `node tools/sdlc-evaluator/evaluate.mjs` checks every stage, subagent and hook and writes an HTML report to
-   `.copilot-eval/reports/`; `node --test tools/copilot-evaluator/test/ tools/sdlc-evaluator/test/` tests both evaluators.
+4. Record the results per [EVALUATION-SCORECARD.md](docs/ai-sdlc/EVALUATION-SCORECARD.md). A run is judged by its tests (`verify.ps1`), the `verifier` and the `reviewer`.

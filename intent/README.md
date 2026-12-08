@@ -10,7 +10,7 @@ together with the diff, its tests and the local review findings they are the aud
 | `plan.md` | 3 Build | Copilot **Plan** agent (`write-plan` skill) | Engineer (`Approved by:`); tech lead or architect for higher risk |
 
 Templates: `_templates/`. IDs: ticket `FEAT-nn`, bug `BUG-yyyymmdd-slug`. Work on a branch named `feat/<ID>-<slug>` or
-`fix/<ID>-<slug>` so the hooks and the evaluator can find the folder.
+`fix/<ID>-<slug>` so the hooks can find the folder.
 
 **Source of truth.** The repo is the source of truth for these artifacts. If your work computer also tracks the work in
 Jira/Azure Boards, use linkage as the minimum bar: put the ticket id in intent.md and the intent.md commit SHA in the ticket.
