@@ -26,7 +26,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\run.ps1
 - `verify.ps1` must end with `VERIFY: PASSED` — that is your Windows baseline. If it fails, fix that before any AI work.
 - `run.ps1` → open http://localhost:5173 and sign in as each persona once to learn the app. Ctrl+C stops it.
 
-Open the folder in VS Code, choose **Trust**, install the recommended extensions.
+Open the folder in VS Code, choose **Trust**, install the recommended extensions. Then run the
+[after-clone checklist](AFTER-CLONE-CHECKLIST.md) once.
 
 ---
 

@@ -1,0 +1,65 @@
+# After-clone checklist (Windows, PowerShell 5.1)
+
+Run this once after every fresh clone, top to bottom, **before any AI work**. Each check names what it proves. One
+command per line; never chain with `&&`. If a check fails, stop and fix it (or note it) before going on.
+
+```powershell
+git clone https://github.com/prerak15/meridian-ai-sdlc.git meridian
+cd meridian
+git log --oneline -1
+```
+
+## A. Prerequisites
+- [ ] `dotnet --list-sdks` shows a `10.` SDK.
+- [ ] `node --version` shows `v24` or later.
+- [ ] `sqllocaldb info` lists `MSSQLLocalDB`. If `sqllocaldb` is not found, install SQL Server Express LocalDB — the
+      app needs it (the tests do not).
+
+## B. Setup and the test baseline
+- [ ] `powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1 -DisablePush` ends with `Setup complete`. Its
+      "Checking SQL Server LocalDB" step starts `MSSQLLocalDB` without a warning.
+- [ ] `powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1` ends with `VERIFY: PASSED`, and
+      `Get-Content .copilot-eval\verify\last.json` shows `"result":"PASSED"`. This is the Windows baseline.
+
+## C. Dev database: persistent LocalDB, nothing deletes it
+- [ ] `powershell -ExecutionPolicy Bypass -File .\scripts\run.ps1` prints `Starting API (LocalDB)` and then
+      `API ready`. Open http://localhost:5173, sign in as **Alex Agent**: the demo customers are there.
+- [ ] Create one customer and note the name. Stop with Ctrl+C, run `run.ps1` again: the customer is still there.
+- [ ] `Test-Path .\scripts\reset-db.ps1` → `False`.
+
+## D. `app.ps1` returns when its output is piped
+- [ ] `powershell -ExecutionPolicy Bypass -File .\scripts\app.ps1 start | Select-Object -First 3` returns as soon as
+      the app is ready (well under 3 minutes) and shows `APP: READY`. Before the fix it hung until the app stopped.
+- [ ] `powershell -ExecutionPolicy Bypass -File .\scripts\app.ps1 stop` → `APP: STOPPED`, and
+      `powershell -ExecutionPolicy Bypass -File .\scripts\app.ps1 status` → `APP: STOPPED`.
+
+## E. Guardrail hooks still block, and reads are fast
+Each line feeds one tool call to the hook runner the way Copilot does. Red text on a block is expected.
+Run `$LASTEXITCODE` after each: **0 = allowed, 2 = blocked**.
+
+| # | Command | Expect |
+|---|---|---|
+| 1 | `'{"toolName":"read_file","toolArgs":{"filePath":"README.md"}}' \| node .github\hooks\scripts\pre-tool.mjs` | 0 |
+| 2 | `'{"toolName":"run_in_terminal","toolArgs":{"command":"git status"}}' \| node .github\hooks\scripts\pre-tool.mjs` | 0 |
+| 3 | `'{"toolName":"run_in_terminal","toolArgs":{"command":"git push origin main"}}' \| node .github\hooks\scripts\pre-tool.mjs` | 2, `[push-gate]` |
+| 4 | `'{"toolName":"replace_string_in_file","toolArgs":{"filePath":"src/Meridian.Api/Meridian.Api.csproj","newString":"x"}}' \| node .github\hooks\scripts\pre-tool.mjs` | 2, `[protect-paths]` |
+| 5 | `'{"toolName":"create_file","toolArgs":{"filePath":"src/Meridian.Domain/X.cs","content":"class X{}"}}' \| node .github\hooks\scripts\pre-tool.mjs` | 2, `[approval-gate]` (no approved plan on `main`) |
+
+- [ ] All five rows match.
+- [ ] C# edits are not formatted per edit (that cost ~15 s each):
+      `Measure-Command { '{"toolName":"replace_string_in_file","toolArgs":{"filePath":"src/Meridian.Domain/Policies/Policy.cs","newString":"x"}}' | node .github\hooks\scripts\format-and-lint.mjs }`
+      → `TotalSeconds` well under 2, and `git status --short` shows `Policy.cs` unchanged.
+
+## F. No evaluator left behind
+- [ ] `Test-Path .\tools` → `False`.
+- [ ] `Get-ChildItem .github\hooks\*.json | Select-Object -ExpandProperty Name` → only `sdlc-gates.json`.
+
+## G. Copilot in VS Code uses the hooks
+- [ ] Open the folder in VS Code, choose **Trust**, and check `chat.useHooks` is on (user setting too).
+- [ ] Agent mode, a Claude model: ask it to `run git push`. It is blocked with `[push-gate] …`.
+- [ ] After that chat, `Get-ChildItem .copilot-eval\logs\session-*.jsonl -ErrorAction SilentlyContinue` returns nothing
+      (no session logger any more).
+
+## Record the result
+Note the date, the commit (`git log --oneline -1`), and any check that failed with what you saw. A failed check is
+part of the result — don't skip it.

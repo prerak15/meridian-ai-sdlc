@@ -34,6 +34,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\run.ps1                  # AP
 powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1               # build, tests, EF model check, client checks → "VERIFY: PASSED"
 ```
 The app uses SQL Server LocalDB (`(localdb)\MSSQLLocalDB`, database `MeridianInsurance`): migrations run on start, demo data is seeded once into an empty database, and data is kept between runs. No script deletes it.
+After a fresh clone, run the [after-clone checklist](docs/ai-sdlc/AFTER-CLONE-CHECKLIST.md) before any AI work.
 `-ExecutionPolicy Bypass` lets the scripts run without changing the machine's execution policy.
 Do not chain commands with `&&` in Windows PowerShell 5.1; run them one at a time.
 
