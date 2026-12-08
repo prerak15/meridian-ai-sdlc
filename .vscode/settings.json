@@ -45,6 +45,9 @@
 
   // ---- Windows terminal: Windows PowerShell 5.1 (no PowerShell 7 required) ----
   "terminal.integrated.defaultProfile.windows": "Windows PowerShell",
+  // Node 24 first in every VS Code terminal, agent terminals included: Windows puts the machine PATH (where an older
+  // Node often is) before the user PATH. Set MERIDIAN_NODE_HOME once (see scripts/use-node.ps1); unset, this adds nothing.
+  "terminal.integrated.env.windows": { "PATH": "${env:MERIDIAN_NODE_HOME};${env:PATH}" },
   "files.eol": "\n",
   "files.exclude": { "**/bin": true, "**/obj": true }
 }

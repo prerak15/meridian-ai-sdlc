@@ -13,6 +13,7 @@
 param([ValidateSet('start', 'stop', 'status')] [string]$Action = 'status')
 $ErrorActionPreference = 'Continue'
 Set-Location (Split-Path $PSScriptRoot -Parent)
+. "$PSScriptRoot\use-node.ps1"
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 $dir = Join-Path (Get-Location) '.copilot-eval\app'
 New-Item -ItemType Directory -Force -Path $dir | Out-Null

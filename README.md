@@ -24,7 +24,8 @@ seeded demo data.
 
 ## Quick start — Windows 11
 Prerequisites: .NET 10 SDK, Node.js 24 LTS, Git, SQL Server Express LocalDB, VS Code with GitHub Copilot. Scripts run on the built-in
-Windows PowerShell 5.1 — PowerShell 7 is not needed.
+Windows PowerShell 5.1 — PowerShell 7 is not needed. If an older Node comes first on PATH (machine PATH wins on Windows), set
+`MERIDIAN_NODE_HOME` to the Node 24 folder once — see [scripts/use-node.ps1](scripts/use-node.ps1).
 ```powershell
 winget install Microsoft.DotNet.SDK.10 OpenJS.NodeJS.LTS Git.Git Microsoft.VisualStudioCode
 ```

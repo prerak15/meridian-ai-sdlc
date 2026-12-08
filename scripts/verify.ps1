@@ -19,6 +19,7 @@
 param([switch]$SkipClient, [switch]$IfStale)
 $ErrorActionPreference = 'Continue'
 Set-Location (Split-Path $PSScriptRoot -Parent)
+. "$PSScriptRoot\use-node.ps1"
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 $OutputEncoding = [Text.Encoding]::UTF8
 $utf8 = New-Object System.Text.UTF8Encoding($false)

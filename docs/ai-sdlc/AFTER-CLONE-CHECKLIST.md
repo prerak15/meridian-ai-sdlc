@@ -11,7 +11,10 @@ git log --oneline -1
 
 ## A. Prerequisites
 - [ ] `dotnet --list-sdks` shows a `10.` SDK.
-- [ ] `node --version` shows `v24` or later.
+- [ ] `node --version` shows `v24` or later. If it shows an older one although Node 24 is installed (an older Node
+      on the machine PATH comes first), run `setx MERIDIAN_NODE_HOME "<folder with the Node 24 node.exe>"` (e.g.
+      `%USERPROFILE%\tools\node-v24.x-win-x64`), **quit and reopen VS Code**, and check again in a new VS Code
+      terminal: now `v24`. Note in the result whether you needed this.
 - [ ] `sqllocaldb info` runs. If `sqllocaldb` is not found, install SQL Server Express LocalDB — the app needs it
       (the tests do not). Note whether it lists `MSSQLLocalDB`: if not, setup (B) creates it.
 
@@ -78,6 +81,9 @@ Run `$LASTEXITCODE` after each: **0 = allowed, 2 = blocked**.
 ## G. Copilot in VS Code uses the hooks
 - [ ] Open the folder in VS Code, choose **Trust**, and check `chat.useHooks` is on (user setting too).
 - [ ] Agent mode, a Claude model: ask it to `run git push`. It is blocked with `[push-gate] …`.
+- [ ] Ask the agent to run `node --version` and `npm --prefix client run typecheck` in its terminal: `v24` or later,
+      and the typecheck passes. If you set `MERIDIAN_NODE_HOME` in A and the agent still gets the older Node, the agent
+      terminal ignores `terminal.integrated.env.windows`: note it — the fallback is a `client.ps1` wrapper.
 - [ ] After that chat, `Get-ChildItem .copilot-eval\logs\session-*.jsonl -ErrorAction SilentlyContinue` returns nothing
       (no session logger any more).
 
