@@ -34,3 +34,6 @@ logs/
 
 # Local run output: verify and app logs (never committed)
 .copilot-eval/
+
+# Playwright browser tools (the verifier): page snapshots, screenshots, console logs (never committed)
+.playwright-mcp/
