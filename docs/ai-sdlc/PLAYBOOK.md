@@ -66,7 +66,7 @@ and the session ends waiting for you. That is the intended behaviour: accept the
    prompts; the hooks guard every action. With a solid plan the implementation is often a single pass.
 4. When the work departs from the plan, update plan.md in the same commit — the `plan-sync` hook blocks a commit whose
    code files aren't in the plan.
-5. Use subagents for repeated jobs: `researcher` for questions, `code-simplifier` once green. For independent pieces,
+5. Use subagents for repeated jobs: `researcher` for questions, `code-simplifier` once green (not for `Size: S`). For independent pieces,
    use parallel worktrees (`git worktree add ../meridian-FEAT-03 -b feat/FEAT-03-…`); start with two or three and add
    sessions only while your review keeps up.
 6. **CLAUDE.md rule:** when Claude makes the same mistake twice, the correction goes into "Things Claude gets wrong"
@@ -85,9 +85,11 @@ and the session ends waiting for you. That is the intended behaviour: accept the
 5. **Evals:** when AGENTS.md, a skill, an agent or a hook changes — or you change model — run `evals/` (see its README).
 
 ### Stage 5 · Deploy (local review only)
-1. After the verifier has returned (never in parallel with it), run the **`reviewer`** subagent: Bugs, Security and
-   Compliance passes from `REVIEW.md`, against spec.md and plan.md, findings ranked by severity, ending with a
-   `VERDICT:` line. Fix the Important findings.
+1. Once the full `verify` has passed, run the **`reviewer`** subagent (it may run alongside the verifier: it only
+   reads): Bugs, Security and Compliance passes from `REVIEW.md` over the whole diff, against spec.md and plan.md,
+   files outside plan.md flagged, findings ranked by severity, ending with a `VERDICT:` line. Fix the Important
+   findings, run `verify` again, and re-run the reviewer with its `Reviewed at` time: it re-reviews the files changed
+   since.
 2. **Gate:** the engineer (tech lead for higher-risk code) accepts and commits locally. The agent cannot pass the gate —
    `push-gate` blocks pushing, remotes, GitHub CLI, publishing and deploying.
 3. When the review flags a mistake for the second time, add the correction to AGENTS.md in the same change.

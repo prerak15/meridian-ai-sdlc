@@ -35,9 +35,12 @@ Windows PowerShell 5.1 (no `pwsh`), one command per line, never chain with `&&`;
   file); run the full `verify` once when all steps are done. Don't re-read files you just wrote.
 - Run checks in the **foreground**. Never end a turn to "wait for a notification": a subagent has no next turn, and
   a turn with only reasoning ends the session. Every turn ends with a tool call or a message to the engineer.
-- `verifier`, then `reviewer` — never at the same time. Each must end with `VERDICT: PASS|FAIL|BLOCKED`. If a reply
-  has no verdict, or says "still running", reject it and run `verify` yourself. Before reporting done, read
-  `.copilot-eval/verify/last.json` (`stop-gate` blocks ending a turn with code changes that have no fresh PASSED).
+- After the full `verify` passes: `code-simplifier` (not when plan.md says `Size: S`), then `verifier` and `reviewer`,
+  which may run at the same time (only the verifier starts the app). Each must end with `VERDICT: PASS|FAIL|BLOCKED`.
+  After any fix: `verify` again, the verifier again if it failed, and the reviewer again with its `Reviewed at` time
+  (it re-reviews the files changed since). If a reply has no verdict, or says "still running", reject it and run
+  `verify` yourself. Before reporting done, read `.copilot-eval/verify/last.json` (`stop-gate` blocks ending a turn
+  with code changes that have no fresh PASSED).
 
 ## Architecture
 - `src/Meridian.Domain` holds entities and business rules (rating engine, policy and claim workflows); no dependencies.

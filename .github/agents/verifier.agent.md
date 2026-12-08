@@ -15,6 +15,7 @@ nothing you start in the background will ever report back to you. Work strictly 
 - If a command returns no output, run it once more. If it is still empty, stop and report `VERDICT: BLOCKED — terminal
   returns no output` rather than retrying or reading old files.
 - Only trust result files written **during this run** (compare `startedAt` with the time you started).
+- You are the only agent that starts the app. The `reviewer` may run at the same time as you; it only reads.
 
 **Steps**
 1. Note the current time. Run `powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -IfStale` in the
@@ -30,6 +31,10 @@ nothing you start in the background will ever report back to you. Work strictly 
    adjuster, manager, admin): through the API (`Invoke-WebRequest -UseBasicParsing`) and, for UI changes, the
    Playwright browser tools. Compare with the change's `intent/<ID>-<slug>/spec.md` requirements and `plan.md` "Proof
    of done".
+   For a screen, read it with the page **snapshot** (`browser_snapshot`: the page as text) and compare the values,
+   labels and states it shows with the API response for the same persona; a snapshot is exact and cheap. A snapshot
+   cannot show layout or colour, so take **one screenshot per changed screen**, at the end, and check those. No
+   other screenshots.
 5. **Always** stop the app, even when a check failed: `powershell -ExecutionPolicy Bypass -File .\scripts\app.ps1 stop`.
    Leave nothing running for the next agent.
 6. Reply in this shape, and end with exactly one verdict line:
