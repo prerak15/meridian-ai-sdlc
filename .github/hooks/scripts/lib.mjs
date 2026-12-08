@@ -17,7 +17,9 @@ export function readEvent() {
       stdin = ''
     }
   }
-  const raw = stdin
+  // Windows PowerShell 5.1 puts a UTF-8 byte-order mark in front of text it pipes to node when the console code page
+  // is 65001 (and a second one when $OutputEncoding is UTF-8, as setup.ps1 -Utf8Profile sets it); JSON.parse rejects it.
+  const raw = stdin.replace(/^\uFEFF+/, '')
   const event = raw ? JSON.parse(raw) : {}
   let input = event.tool_input ?? event.toolInput ?? event.toolArgs ?? event.tool_args ?? {}
   if (typeof input === 'string') {
