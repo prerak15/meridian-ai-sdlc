@@ -108,12 +108,13 @@ Run `$LASTEXITCODE` after each: **0 = allowed, 2 = blocked**.
       first; the plan turn ended with a prompt to paste into a **new chat** for Build.
 - [ ] `verifier` checked screens with page snapshots and took a screenshot of each changed screen (and of each state
       whose layout the spec describes); any extra screenshot names the check it was for;
-      it was the only agent that ran `app.ps1 start`, and it ran `app.ps1 stop`.
+      it was the only agent that ran `app.ps1 start -ResetData`, and it ran `app.ps1 stop`.
 - [ ] `reviewer` started only after `VERIFY: PASSED`; its reply has `Reviewed at`, `Files reviewed` (all changed
       files) and `Unplanned files`, and ends with a `VERDICT:` line.
 - [ ] After any fix: `verify` ran again, and the reviewer re-ran with its `Reviewed at` time and named the files it
       re-reviewed.
-- [ ] `code-simplifier` ended with `verify.ps1 -IfStale`; when it changed nothing, that printed `VERIFY: PASSED (reused …)`.
+- [ ] `code-simplifier` ran before the full `verify` and ran only targeted checks for what it changed; `verify` ran
+      once after it.
 - [ ] Note the time each subagent took (FEAT-12 baseline: 153 s, 267 s, 348 s, one after another).
 
 ## Record the result

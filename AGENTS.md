@@ -16,7 +16,7 @@ Windows PowerShell 5.1 (no `pwsh`), one command per line, never chain with `&&`;
   the .NET steps: don't run `dotnet format` or the client checks again before it. `node --version` below 24: see
   `scripts/use-node.ps1` (`MERIDIAN_NODE_HOME`).
 - One test class: `dotnet test --project tests/Meridian.UnitTests --filter-class "*PhoneSearchTests"` (seconds, not minutes)
-- App for checks: `app.ps1 start` (returns "APP: READY"), then always `app.ps1 stop`
+- App for checks: `app.ps1 start -ResetData` (freshly seeded demo data; returns "APP: READY"), then always `app.ps1 stop`
 - Migration: `dotnet ef migrations add <Name> -p src/Meridian.Infrastructure -s src/Meridian.Api -o Persistence/Migrations`
 
 ## Conventions
@@ -33,15 +33,17 @@ Windows PowerShell 5.1 (no `pwsh`), one command per line, never chain with `&&`;
   plan before an accepted spec, and any code before a plan a person approved.
 
 ## Running commands and subagents
-- Build starts in a **new chat** with the prompt the plan turn ended with; the approved plan.md is the context.
+- Build starts in a **new chat** with the prompt the plan turn ended with; the approved plan.md is the context. Pick
+  the model and effort its `Build model` line names before pasting the prompt.
 - Git: never push, merge, rebase, tag, reset or write to GitHub (`push-gate` blocks pushing); commit, stash or create
   a branch only when the engineer asks. Read-only git is always fine.
 - Inner loop: after each plan step run only what it touches (one test project/class, client typecheck or one test
-  file); run the full `verify` once when all steps are done. Don't re-read files you just wrote.
+  file); run the full `verify` once, after `code-simplifier`. Don't re-read files you just wrote.
 - Run checks in the **foreground**. Never end a turn to "wait for a notification": a subagent has no next turn, and
   a turn with only reasoning ends the session. Every turn ends with a tool call or a message to the engineer.
-- After the full `verify` passes: `code-simplifier` (not when plan.md says `Size: S`), then `verifier` and `reviewer`,
-  which may run at the same time (only the verifier starts the app). Each must end with `VERDICT: PASS|FAIL|BLOCKED`.
+- When all plan steps are done: `code-simplifier` (not when plan.md says `Size: S`; it runs only targeted checks), then
+  the full `verify`, then `verifier` and `reviewer`, which may run at the same time (only the verifier starts the app).
+  The verifier and reviewer must end with `VERDICT: PASS|FAIL|BLOCKED`.
   After any fix: `verify` again, the verifier again if it failed, and the reviewer again with its `Reviewed at` time
   (it re-reviews the files changed since). If a reply has no verdict, or says "still running", reject it and run
   `verify` yourself. Before reporting done, read `.copilot-eval/verify/last.json` (`stop-gate` blocks ending a turn
@@ -66,6 +68,9 @@ Windows PowerShell 5.1 (no `pwsh`), one command per line, never chain with `&&`;
   and check `$LASTEXITCODE`.
 - Windows PowerShell 5.1 `>`/`*>` write UTF-16 that the read/search tools cannot read; use the scripts' log files. If
   a terminal returns nothing twice, or `git` is "not recognized", stop using it and say so; never read an old result file.
+- Create and change files with the agent's file-edit tools, never from the terminal (`Set-Content`, `Out-File`,
+  heredocs, `sed`, scripts): the `format-and-lint` hook runs only after edit tools, so a file written from the terminal
+  skips Prettier and ESLint.
 
 ## Verifying your work
 - Build: `dotnet build Meridian.slnx` (must finish with "Build succeeded")

@@ -1,5 +1,6 @@
 # Plan: <title> (from spec.md <date>)
 ID: <ID> · Size: <S|M|L> · Status: draft · Approved by: <name, date>
+Build model: <Claude Sonnet|Claude Opus|Claude Fable> · Effort: <medium|high|xhigh> — <one-line reason>
 
 ## Files that change
 (path — new/modified — why. Name the existing file used as the pattern to copy.)
