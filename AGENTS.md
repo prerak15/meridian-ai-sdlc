@@ -13,8 +13,8 @@ Windows PowerShell 5.1 (no `pwsh`), one command per line, never chain with `&&`;
 - Everything: `verify.ps1` (must finish with "VERIFY: PASSED"; the result is also in `.copilot-eval/verify/last.json`
   — read that, never redirect output with `>`/`*>`). Add `-IfStale` to reuse a passing run when no code changed
   since (subagents and the final check use it). It formats changed C# itself and runs the client checks alongside
-  the .NET steps: don't run `dotnet format` or the client checks again before it. `node --version` below 24: see
-  `scripts/use-node.ps1` (`MERIDIAN_NODE_HOME`).
+  the .NET steps: don't run `dotnet format` or the client checks again before it. Node 22 (22.22.2 or newer) is the
+  supported Node.
 - One test class: `dotnet test --project tests/Meridian.UnitTests --filter-class "*PhoneSearchTests"` (seconds, not minutes)
 - App for checks: `app.ps1 start -ResetData` (freshly seeded demo data; returns "APP: READY"), then always `app.ps1 stop`
 - Migration: `dotnet ef migrations add <Name> -p src/Meridian.Infrastructure -s src/Meridian.Api -o Persistence/Migrations`

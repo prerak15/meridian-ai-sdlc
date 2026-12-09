@@ -147,7 +147,7 @@ ones below narrows a check, and a check that could not finish reports BLOCKED, n
   `.vscode/settings.json`, so the agent does not stall on an approval prompt while you are away.
 - **Sessions:** one chat per stage keeps each context small; a long single session re-sends its whole history on every
   model request. Build starts in a new chat with the prompt the plan turn ends with.
-- **Node:** if an older Node comes first on PATH, set `MERIDIAN_NODE_HOME` (see `scripts/use-node.ps1`).
+- **Node:** Node 22 (22.22.2 or newer) is the supported line; no PATH workaround is needed.
 - **The machine (an IT decision; no check changes):** antivirus scans every process start (~0.7 s each on the work
   machine; every hook call and check starts several). Ask IT to exclude the repo, the NuGet cache (`%USERPROFILE%\.nuget\packages`) and the Node and
   .NET folders; on Windows 11 a Dev Drive speeds up builds and `npm` further.

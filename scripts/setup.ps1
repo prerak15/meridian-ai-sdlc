@@ -10,7 +10,6 @@ param([switch]$DisablePush, [switch]$Utf8Profile)
 # $LASTEXITCODE explicitly instead.
 $ErrorActionPreference = 'Continue'
 Set-Location (Split-Path $PSScriptRoot -Parent)
-. "$PSScriptRoot\use-node.ps1"
 
 function Step([string]$Message) { Write-Host ""; Write-Host "==> $Message" -ForegroundColor Cyan }
 function Fail([string]$Message) { Write-Host "SETUP FAILED: $Message" -ForegroundColor Red; exit 1 }
@@ -23,13 +22,11 @@ Step 'Checking prerequisites'
 if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) { Fail '.NET SDK not found. Install the .NET 10 SDK.' }
 $sdk10 = @(dotnet --list-sdks) | Where-Object { $_ -match '^10\.' }
 if (-not $sdk10) { Fail '.NET 10 SDK not found (dotnet --list-sdks). Install the .NET 10 SDK.' }
-if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Fail 'Node.js not found. Install Node.js 24 LTS.' }
+if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Fail 'Node.js not found. Install Node.js 22 (22.22.2 or newer).' }
 $nodeVersion = (node --version).Trim()
-$nodeMajor = [int]($nodeVersion.TrimStart('v').Split('.')[0])
-if ($nodeMajor -lt 24) {
-    Fail ("Node.js 24 or newer required (found $nodeVersion at $((Get-Command node).Source)). If Node 24 is installed " +
-        'but an older Node comes first on PATH, run once: setx MERIDIAN_NODE_HOME "<folder with the Node 24 node.exe>", ' +
-        'e.g. %USERPROFILE%\tools\node-v24.x-win-x64, then restart VS Code and run setup again.')
+# The lowest Node every client package supports (client/package.json "engines"). Node 22 is the supported line.
+if ([version]$nodeVersion.TrimStart('v') -lt [version]'22.22.2') {
+    Fail "Node.js 22.22.2 or newer required (found $nodeVersion at $((Get-Command node).Source)). Update Node.js 22 to its latest 22.x release."
 }
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Fail 'Git not found.' }
 if (-not (Get-Command npm.cmd -ErrorAction SilentlyContinue)) { Fail 'npm.cmd not found. Reinstall Node.js with "Add to PATH" selected.' }
@@ -37,11 +34,8 @@ if (-not (Get-Command npm.cmd -ErrorAction SilentlyContinue)) { Fail 'npm.cmd no
 # Agents start new terminals that read PATH from the registry, not from this window. A tool that works here but is
 # only on this session's PATH shows up later as "dotnet/git is not recognized" inside an agent's terminal.
 $persistedPath = ([Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')).ToLowerInvariant()
-# Node from MERIDIAN_NODE_HOME is fine: the scripts and .vscode/settings.json put it on PATH themselves.
-$nodeHome = ([string]$env:MERIDIAN_NODE_HOME).ToLowerInvariant().TrimEnd('\')
 foreach ($tool in 'dotnet', 'git', 'node', 'npm.cmd') {
     $folder = Split-Path (Get-Command $tool).Source -Parent
-    if ($nodeHome -and $folder.ToLowerInvariant().TrimEnd('\') -eq $nodeHome) { continue }
     if (-not $persistedPath.Contains($folder.ToLowerInvariant().TrimEnd('\'))) {
         Write-Warning "$tool ($folder) is on this window's PATH only. Add it to the User or System PATH, then restart VS Code."
     }
