@@ -33,7 +33,8 @@ Windows PowerShell 5.1 (no `pwsh`), one command per line, never chain with `&&`;
   plan before an accepted spec, and any code before a plan a person approved.
 
 ## Running commands and subagents
-- Build starts in a **new chat** with the prompt the plan turn ended with; the approved plan.md is the context.
+- Build starts in a **new chat** with the prompt the plan turn ended with; the approved plan.md is the context. Pick
+  the model and effort its `Build model` line names before pasting the prompt.
 - Git: never push, merge, rebase, tag, reset or write to GitHub (`push-gate` blocks pushing); commit, stash or create
   a branch only when the engineer asks. Read-only git is always fine.
 - Inner loop: after each plan step run only what it touches (one test project/class, client typecheck or one test
@@ -67,6 +68,9 @@ Windows PowerShell 5.1 (no `pwsh`), one command per line, never chain with `&&`;
   and check `$LASTEXITCODE`.
 - Windows PowerShell 5.1 `>`/`*>` write UTF-16 that the read/search tools cannot read; use the scripts' log files. If
   a terminal returns nothing twice, or `git` is "not recognized", stop using it and say so; never read an old result file.
+- Create and change files with the agent's file-edit tools, never from the terminal (`Set-Content`, `Out-File`,
+  heredocs, `sed`, scripts): the `format-and-lint` hook runs only after edit tools, so a file written from the terminal
+  skips Prettier and ESLint.
 
 ## Verifying your work
 - Build: `dotnet build Meridian.slnx` (must finish with "Build succeeded")
