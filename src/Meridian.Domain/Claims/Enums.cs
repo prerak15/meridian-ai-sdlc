@@ -21,3 +21,10 @@ public enum LossType
     Liability = 7,
     Other = 99,
 }
+
+public enum ReserveChangeKind
+{
+    Manual = 1,
+    ReleasedOnPayment = 2,
+    ReleasedOnDenial = 3,
+}

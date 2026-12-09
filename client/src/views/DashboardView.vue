@@ -61,7 +61,7 @@ onMounted(async () => {
   <v-skeleton-loader v-if="loading" type="card@4" />
   <template v-else-if="summary">
     <v-row>
-      <v-col cols="12" sm="6" lg="3">
+      <v-col cols="12" sm="6" md="4" lg>
         <KpiCard
           label="Active policies"
           :value="summary.activePolicies"
@@ -69,7 +69,7 @@ onMounted(async () => {
           :hint="`${summary.openQuotes} open quotes`"
         />
       </v-col>
-      <v-col cols="12" sm="6" lg="3">
+      <v-col cols="12" sm="6" md="4" lg>
         <KpiCard
           label="Gross written premium"
           :value="formatCurrency(summary.grossWrittenPremium, true)"
@@ -77,16 +77,26 @@ onMounted(async () => {
           color="secondary"
         />
       </v-col>
-      <v-col cols="12" sm="6" lg="3">
+      <v-col cols="12" sm="6" md="4" lg>
         <KpiCard label="Open claims" :value="summary.openClaims" icon="mdi-shield-alert-outline" color="warning" />
       </v-col>
-      <v-col cols="12" sm="6" lg="3">
+      <v-col cols="12" sm="6" md="4" lg>
         <KpiCard
           label="Loss ratio (paid)"
           :value="formatPercent(summary.lossRatio)"
           icon="mdi-chart-line"
           :color="summary.lossRatio > 0.7 ? 'error' : 'success'"
           :hint="`${formatCurrency(summary.paidLosses, true)} paid losses`"
+        />
+      </v-col>
+      <v-col cols="12" sm="6" md="4" lg>
+        <KpiCard
+          label="Outstanding reserves"
+          :value="formatCurrency(summary.outstandingReserves)"
+          icon="mdi-scale-balance"
+          color="secondary"
+          hint="Across open claims"
+          data-testid="kpi-outstanding-reserves"
         />
       </v-col>
     </v-row>

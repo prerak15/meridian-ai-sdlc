@@ -113,6 +113,10 @@ namespace Meridian.Infrastructure.Persistence.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
 
+                    b.Property<decimal?>("CurrentReserve")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<decimal>("Deductible")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
@@ -199,6 +203,62 @@ namespace Meridian.Infrastructure.Persistence.Migrations
                     b.HasIndex("ClaimId");
 
                     b.ToTable("ClaimNotes", (string)null);
+                });
+
+            modelBuilder.Entity("Meridian.Domain.Claims.ClaimReserve", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("ClaimId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTimeOffset?>("ModifiedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTimeOffset>("SetAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("SetBy")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClaimId");
+
+                    b.ToTable("ClaimReserves", (string)null);
                 });
 
             modelBuilder.Entity("Meridian.Domain.Common.NumberSequence", b =>
@@ -432,6 +492,15 @@ namespace Meridian.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Meridian.Domain.Claims.ClaimReserve", b =>
+                {
+                    b.HasOne("Meridian.Domain.Claims.Claim", null)
+                        .WithMany("Reserves")
+                        .HasForeignKey("ClaimId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Meridian.Domain.Customers.Customer", b =>
                 {
                     b.OwnsOne("Meridian.Domain.Common.Address", "Address", b1 =>
@@ -632,6 +701,8 @@ namespace Meridian.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Meridian.Domain.Claims.Claim", b =>
                 {
                     b.Navigation("Notes");
+
+                    b.Navigation("Reserves");
                 });
 
             modelBuilder.Entity("Meridian.Domain.Policies.Policy", b =>
