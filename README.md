@@ -76,5 +76,6 @@ wiring) is kept as a local branch on the machine that uses it and is never pushe
 1. Read [docs/ai-sdlc/PLAYBOOK.md](docs/ai-sdlc/PLAYBOOK.md), including **Not compatible with Copilot**.
 2. Pick a ticket from [docs/ai-sdlc/FEATURE-BACKLOG.md](docs/ai-sdlc/FEATURE-BACKLOG.md); branch `feat/<ID>-<slug>`.
 3. In Copilot choose a **Claude** model and work Stages 1–5: `/write-intent` → `/write-spec` → Plan agent → Agent
-   mode → `verifier` → `reviewer` → local commit.
+   mode → `verifier` → `reviewer` → local commit. One new chat per stage: the model, effort, prompt and acceptance
+   line for each are in [docs/ai-sdlc/STAGE-PROMPTS.md](docs/ai-sdlc/STAGE-PROMPTS.md).
 4. Record the results per [EVALUATION-SCORECARD.md](docs/ai-sdlc/EVALUATION-SCORECARD.md). A run is judged by its tests (`verify.ps1`), the `verifier` and the `reviewer`.

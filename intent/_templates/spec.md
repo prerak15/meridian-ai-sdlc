@@ -14,9 +14,11 @@ FR-1 Given … when … then …
 ### Persistence   (entity configuration, migration name, data backfill, SQLite portability)
 ### Client        (types, api functions, permissions, views/components, empty/loading/error states)
 
-## Answers to intent open questions
 ## Areas of concern  ⚠
-(Each: the concern, which policy/skill it relates to, options, recommendation, who must decide.
- Flag anything where policies conflict or the intent is ambiguous. Never silently resolve these.)
+(Number them C1, C2 … at the start of a line. Each: the concern, which policy/skill it relates to, options (indented
+a, b …), recommendation, who must decide, and the question that decides it. Flag anything where policies conflict or
+the intent is ambiguous. Never silently resolve these: ask each in chat before you stop and record the reply under it
+as `Answer (<name>, <yyyy-mm-dd>): <their exact words>`. plan.md waits until every one is answered (question-gate).
+The intent's open questions are answered in intent.md, not here.)
 
 ## Out of scope

@@ -63,14 +63,12 @@ exists, so you can focus on the mechanics.
 git switch -c feat/FEAT-02-withdraw-quote
 ```
 
-| Stage | Where | Prompt to paste |
-|---|---|---|
-| 1 Plan | Agent mode | `/write-intent FEAT-02 — refine intent/FEAT-02-withdraw-quote/intent.md with me. Ask me the open questions one or two at a time.` → answer (e.g. fixed reason list; adjusters can see withdrawn quotes), set `Status: accepted`, commit |
-| 2 Design | Agent mode | `/write-spec intent/FEAT-02-withdraw-quote` → read the **Areas of concern** first, resolve them, set `Status: accepted`, commit |
-| 3 Plan | **Plan** agent | `Use the write-plan skill for intent/FEAT-02-withdraw-quote. Then tell me what this could break, the riskiest step, and what you chose not to do.` → iterate, fill **Approved by**, commit |
-| 3 Build | Agent mode | `Implement the approved plan in intent/FEAT-02-withdraw-quote/plan.md test-first, step by step. Run the verify script after each step and paste its output.` |
-| 4 Test | Agent mode | `Use the verifier subagent to check the change against plan.md.` |
-| 5 Review | Agent mode | `Use the reviewer subagent to review this branch against REVIEW.md.` → fix Important findings, commit locally |
+Use the prompts, models and acceptance lines in [STAGE-PROMPTS.md](STAGE-PROMPTS.md) with `<ID>` = `FEAT-02` and
+`<slug>` = `withdraw-quote`, one new chat per stage. Stage 1 refines the existing intent: replace the idea in its
+prompt with "refine intent/FEAT-02-withdraw-quote/intent.md with me", then answer its open questions (e.g. fixed reason
+list; adjusters can see withdrawn quotes). After each stage accept the artifact with the line from STAGE-PROMPTS.md and
+commit it; Build runs the verifier and reviewer itself, and you commit the change locally after fixing Important
+findings.
 
 What good looks like: new `Withdrawn` status, `POST /api/v1/policies/{id}/withdraw` with an authorization policy,
 422 for non-quoted policies, 403 for adjusters, audit entry, "Withdraw" button only for permitted personas, dashboard

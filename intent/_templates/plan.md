@@ -25,6 +25,11 @@ test file (`npm --prefix client test -- <file>`). The full verify runs once, aft
 ## Alternatives considered
 (Options not chosen and why.)
 
+## Open questions
+(Anything the engineer must decide before Build. Ask each in chat before you stop and record the reply under it as
+`Answer (<name>, <yyyy-mm-dd>): <their exact words>`. Code waits until every one is answered (question-gate). "None"
+when there are none.)
+
 ## Proof of done
 (`powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1` passes once, after the last step. The verifier
 checks each changed screen as the named personas with page snapshots against the API response, plus a screenshot of

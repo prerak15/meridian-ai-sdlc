@@ -5,10 +5,10 @@
 // skipped (fail open, as a crashing standalone hook would be).
 import { ALLOW, allow, isCommand, isFileEdit, readEvent, record } from './lib.mjs'
 
-const HOOKS = ['protect-paths', 'no-credentials', 'protect-tests', 'approval-gate', 'plan-sync', 'push-gate']
+const HOOKS = ['protect-paths', 'no-credentials', 'protect-tests', 'approval-gate', 'question-gate', 'plan-sync', 'push-gate']
 
 // Fast path: every hook below acts only on file edits or commands, so reads and searches are allowed without loading
-// the hooks or calling git. All six hooks must stay in HOOKS. (allow() exits here: __hookChain is not set yet.)
+// the hooks or calling git. All seven hooks must stay in HOOKS. (allow() exits here: __hookChain is not set yet.)
 const e = readEvent()
 if (!isFileEdit(e) && !isCommand(e)) allow()
 

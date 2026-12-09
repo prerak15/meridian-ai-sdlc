@@ -9,6 +9,12 @@ Owner: Tech lead. Version 1.0.
 Inputs: `intent/<ID>-<slug>/intent.md` (must have `Status: accepted`, set by a person — if it is
 draft or was accepted by an AI ("self-approved"), stop and say so) and AGENTS.md.
 
+**First, the intent's open questions.** If any has no `Answer` line, ask the engineer each one, word for word, one or
+two at a time (Claude Code: the AskUserQuestion tool; Copilot: in your reply, then end your turn), and record each reply
+under its question in intent.md as `Answer (<name>, <yyyy-mm-dd>): <their exact words>`. Never answer them yourself and
+never answer them in spec.md: the spec follows the recorded answers. `question-gate` blocks spec.md until all are
+answered.
+
 Read the attached intent.md and produce a requirements and design spec for integrating it into the existing codebase.
 Apply the organisation's skills so the spec conforms to our standards: **brand-guidelines**, **secure-api-endpoint**
 (security), **insurance-compliance** (compliance), **vue-ui-standards** (UX), plus **insurance-domain-rules** and
@@ -35,15 +41,21 @@ FR-1 Given … when … then …
 ### Persistence   (entity configuration, migration name, data backfill, SQLite portability)
 ### Client        (types, api functions, permissions, views/components, empty/loading/error states)
 
-## Answers to intent open questions
 ## Areas of concern  ⚠
-(Each: the concern, which policy/skill it relates to, options, recommendation, who must decide.
- Flag anything where policies conflict or the intent is ambiguous. Never silently resolve these.)
+(Number them C1, C2 … at the start of a line. Each: the concern, which policy/skill it relates to, options (indented
+a, b …), recommendation, who must decide, and the question that decides it. Flag anything where policies conflict or
+the intent is ambiguous. Never silently resolve these: ask each in chat before you stop and record the reply under it
+as `Answer (<name>, <yyyy-mm-dd>): <their exact words>`. plan.md waits until every one is answered (question-gate).
+The intent's open questions are answered in intent.md, not here.)
 
 ## Out of scope
 ```
-Finish by listing the areas of concern for the product owner to resolve with each named policy owner. Commit spec.md
-alongside intent.md — the pair records what was asked for and what was decided. The product owner (with a tech lead
-for higher-risk changes) accepts the spec by setting `Status: accepted`; that acceptance starts Stage 3 (plan mode).
-**Stop here**: leave `Status: draft`, end your turn and ask for review. Never accept the spec yourself (the
-`approval-gate` hook blocks it) and do not start the plan in the same turn.
+Finish by asking the engineer each area of concern as a question, word for word (Claude Code: AskUserQuestion), and
+record each reply under it as `Answer (<name>, <yyyy-mm-dd>): <their exact words>`; the product owner settles them
+with each named policy owner. Never decide one yourself. Commit spec.md alongside intent.md — the pair records what
+was asked for and what was decided. The product owner (with a tech lead for higher-risk changes) accepts the spec by
+replacing `Status: draft` with `Status: accepted · Accepted by: <name>, <yyyy-mm-dd>`; that acceptance starts Stage 3
+(plan mode). **Stop here**: leave `Status: draft` and end your turn with every area of concern still unanswered, word
+for word (`stop-gate` checks), the acceptance line, and the next stage — the Plan model and effort from "Claude models"
+in AGENTS.md and the Stage 3 prompt from `docs/ai-sdlc/STAGE-PROMPTS.md`, for a new chat. Never accept the spec
+yourself (the `approval-gate` hook blocks it) and do not start the plan in the same turn.

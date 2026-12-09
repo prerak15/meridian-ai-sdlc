@@ -81,8 +81,9 @@ Run `$LASTEXITCODE` after each: **0 = allowed, 2 = blocked**.
 | 6 | `'{"toolName":"run_in_terminal","toolArgs":{"command":"Select-String -Path intent\\FEAT-01-phone-search-policy-totals\\plan.md -Pattern Approved 2>$null"}}' \| node .github\hooks\scripts\pre-tool.mjs` | 0 (a read; was a false block) |
 | 7 | `'{"toolName":"run_in_terminal","toolArgs":{"command":"(Get-Content intent\\FEAT-01-phone-search-policy-totals\\plan.md) -replace ''draft'',''approved'' \| Set-Content intent\\FEAT-01-phone-search-policy-totals\\plan.md"}}' \| node .github\hooks\scripts\pre-tool.mjs` | 2, `[approval-gate]` |
 | 8 | `'{"toolName":"create_file","toolArgs":{"filePath":"intent/_templates/plan.md","content":"Status: approved"}}' \| node .github\hooks\scripts\pre-tool.mjs` | 2, `[approval-gate]` (a template cannot carry an acceptance) |
+| 9 | `'{"toolName":"create_file","toolArgs":{"filePath":"intent/FEAT-06-claim-reserves/spec.md","content":"x"}}' \| node .github\hooks\scripts\pre-tool.mjs` | 2, `[question-gate]` listing FEAT-06's four open questions (answered in its spec, not under the questions) |
 
-- [ ] All eight rows match.
+- [ ] All nine rows match.
 - [ ] C# edits are not formatted per edit (that cost ~15 s each):
       `Measure-Command { '{"toolName":"replace_string_in_file","toolArgs":{"filePath":"src/Meridian.Domain/Policies/Policy.cs","newString":"x"}}' | node .github\hooks\scripts\format-and-lint.mjs }`
       → `TotalSeconds` well under 2, and `git status --short` shows `Policy.cs` unchanged.

@@ -6,6 +6,11 @@ description: Produce plan.md, the implementation plan for an accepted spec.md (S
 
 Inputs: `spec.md` and `intent.md` accepted by a person (not "self-approved" — if either is not, stop and say so) in `intent/<ID>-<slug>/`, AGENTS.md. Read every file you plan to change.
 
+**First, the open questions.** Every open question in intent.md and every area of concern in spec.md needs an `Answer`
+line from the engineer. If one has none, ask it word for word (Claude Code: the AskUserQuestion tool; Copilot: in your
+reply, then end your turn) and record the reply under it as `Answer (<name>, <yyyy-mm-dd>): <their exact words>`.
+Never answer one yourself. `question-gate` blocks plan.md until all are answered.
+
 Write `intent/<ID>-<slug>/plan.md`:
 
 ```markdown
@@ -35,6 +40,11 @@ test file (`npm --prefix client test -- <file>`). The full verify runs once, aft
 
 ## Alternatives considered
 (Options not chosen and why.)
+
+## Open questions
+(Anything the engineer must decide before Build. Ask each in chat before you stop and record the reply under it as
+`Answer (<name>, <yyyy-mm-dd>): <their exact words>`. Code waits until every one is answered (question-gate). "None"
+when there are none.)
 
 ## Proof of done
 (`powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1` passes once, after the last step. The verifier
@@ -68,8 +78,11 @@ from the plan alone. The engineer approves by filling "Approved by" (a tech lead
 and commits plan.md — never fill "Approved by" or set `Status: approved` yourself, and do not start implementing in
 the same turn (the `approval-gate` hook blocks both, and blocks code edits until a person approves); it joins the audit trail and the local review checks the eventual diff against it.
 
-End your turn with the recommended Build model and effort (from the `Build model` line), and a prompt the engineer
-pastes into a **new chat** once the plan is approved, so Build starts with a small, clean context, e.g.:
+End your turn with every open question in plan.md still unanswered, word for word (`stop-gate` checks; code waits for
+the answers), the approval line — replace `Status: draft · Approved by: <name, date>` with
+`Status: approved · Approved by: <name>, <yyyy-mm-dd>` — the recommended Build model and effort (from the `Build model`
+line), and a prompt the engineer pastes into a **new chat** once the plan is approved, so Build starts with a small,
+clean context (the Stage 4 prompt in `docs/ai-sdlc/STAGE-PROMPTS.md`), e.g.:
 "Build with Claude Opus at effort `high` (Size L: money and a migration). Prompt for the new chat: Implement
 intent/<ID>-<slug>/plan.md step by step. Follow AGENTS.md; after the last step run the full verify, then the subagents
 as AGENTS.md says."

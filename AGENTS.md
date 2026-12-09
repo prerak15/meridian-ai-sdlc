@@ -31,6 +31,11 @@ Windows PowerShell 5.1 (no `pwsh`), one command per line, never chain with `&&`;
   write `Status: accepted/approved`, `Approved by:` or `Accepted by:` yourself, even when asked, and never copy an
   earlier change's self-approval. The engineer edits that line; `approval-gate` blocks spec before an accepted intent,
   plan before an accepted spec, and any code before a plan a person approved.
+- Open questions (intent "Open questions", spec "Areas of concern", plan "Open questions") are the engineer's. Ask each
+  word for word, one or two at a time (Claude Code: AskUserQuestion), and record the reply under it as
+  `Answer (<name>, <yyyy-mm-dd>): <their exact words>`; never answer or decide one yourself. `question-gate` blocks the
+  next stage and code while one is unanswered and refuses an answer the engineer did not give; `stop-gate` keeps a
+  turn from ending without asking them.
 
 ## Claude models (pick the model and effort when you open the chat for a stage)
 Use the newest version of each family your tool offers. Effort is the reasoning level where the tool lets you set it
@@ -49,6 +54,9 @@ The **risk areas** below: authorization, money/rating, claim decisions, personal
 - **Claude Fable** (most capable, about twice Opus's price): only for an unusually hard, cross-cutting change, or when
   Opus at `xhigh` has already failed at it. Effort `high`.
 - When in doubt, choose the stronger model.
+- Say it: if you know which model you run on and it is not the one named here for this stage, say so in one line when
+  you start. End every stage with the next stage's model and effort and its prompt for a new chat
+  (`docs/ai-sdlc/STAGE-PROMPTS.md`).
 
 ## Running commands and subagents
 - Build starts in a **new chat** with the prompt the plan turn ended with; the approved plan.md is the context. Pick

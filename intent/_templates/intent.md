@@ -19,4 +19,8 @@ Source: <idea | ticket id>
 
 ## Out of scope
 ## Open questions
-1. ...
+(Only what the originator or product owner must decide; give the options and your recommendation in the question. Ask
+each in chat before you stop and record the reply under it as `Answer (<name>, <yyyy-mm-dd>): <their exact words>`;
+never answer one yourself. spec.md waits until every one is answered (question-gate). "None" when there are none.)
+1. <question>
+   Answer (<name>, <yyyy-mm-dd>): <their exact words>

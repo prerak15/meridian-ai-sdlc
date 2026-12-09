@@ -33,6 +33,7 @@ Humans stay accountable at each gate.
 | 5 Deploy | AI in the review loop (local) | `REVIEW.md` passes run by the `reviewer` subagent; findings feed AGENTS.md | `REVIEW.md`, `.github/agents/reviewer.agent.md` |
 | 5 Deploy | Hooks as approval gates (local) | `push-gate`: the agent acts up to the gate — push, remotes, `gh`, publish, deploy are blocked | `.github/hooks/sdlc-gates.json` (preToolUse) |
 | 1–3 | Humans stay accountable at each gate | `approval-gate`: the agent cannot write `Status: accepted/approved` or `Approved by`; no spec before a person accepted intent, no plan before spec, no code before a person approved plan.md | `.github/hooks/sdlc-gates.json` → preToolUse |
+| 1–3 | Open questions go to the engineer | `question-gate`: no spec while intent.md has an unanswered open question, no plan while spec.md has an unanswered area of concern, no code while plan.md has one; a recorded `Answer` must be the engineer's words from the chat (Claude Code transcript); `stop-gate`: a turn cannot end without asking them | `.github/hooks/sdlc-gates.json` → preToolUse, agentStop |
 | 4 | Completion gate | `stop-gate`: a turn cannot end with code changes that have no fresh `PASSED` in `.copilot-eval/verify/last.json`, or with no message; `verdict-gate`: verifier/reviewer must end with `VERDICT: PASS/FAIL/BLOCKED` (a verifier PASS must match last.json) | `.github/hooks/sdlc-gates.json` → agentStop, subagentStop |
 
 ## Working a change, stage by stage
@@ -42,19 +43,22 @@ Branch first: `git switch -c feat/FEAT-02-withdraw-quote` (bug fixes: `fix/<ID>-
 **One stage per chat session.** Start a new Copilot chat for each stage (intent, spec, plan, implement + test, review)
 and give it only that stage's job, e.g. "Write spec.md for intent/FEAT-02-withdraw-quote". A prompt such as "implement
 FEAT-03 in AI SDLC" asks for every stage at once; the agent then reaches each gate, the `approval-gate` hook stops it,
-and the session ends waiting for you. That is the intended behaviour: accept the artifact yourself (edit the `Status` /
-`Approved by` line and commit it), then start the next session.
+and the session ends waiting for you. That is the intended behaviour: answer its open questions, accept the artifact
+yourself (edit the `Status` / `Approved by` line and commit it), then start the next session. The model, effort and
+prompt for each stage, and the exact acceptance lines, are in [STAGE-PROMPTS.md](STAGE-PROMPTS.md).
 
 ### Stage 1 · Plan — capture as intent.md
 1. In Copilot Chat run **`/write-intent FEAT-02`** and describe the problem in your own words. Copilot asks the questions an
    analyst would ask (scope, users, constraints, success).
-2. It writes `intent/FEAT-02-withdraw-quote/intent.md` from the template. Correct anything it misunderstood.
+2. It writes `intent/FEAT-02-withdraw-quote/intent.md` from the template, then asks you its open questions and records
+   your answers under them. Correct anything it misunderstood.
 3. Commit it. **Gate:** the product owner reviews and accepts (`Status: accepted`, committed). That starts Stage 2.
 
 ### Stage 2 · Design — requirements and design in one session
 1. **`/write-spec intent/FEAT-02-withdraw-quote`**. Copilot reads the intent and the affected code, applies the brand,
    security, compliance and UX skills, and writes `spec.md` with **areas of concern flagged**.
-2. Work through the flagged concerns first, each with its named policy owner.
+2. Work through the flagged concerns first, each with its named policy owner: the agent asks each one and records
+   your answer; no plan is written until all are answered.
 3. Commit spec.md alongside intent.md. **Gate:** the product owner accepts (a tech lead too for higher-risk changes).
 
 ### Stage 3 · Build
