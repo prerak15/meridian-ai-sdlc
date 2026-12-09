@@ -32,6 +32,24 @@ Windows PowerShell 5.1 (no `pwsh`), one command per line, never chain with `&&`;
   earlier change's self-approval. The engineer edits that line; `approval-gate` blocks spec before an accepted intent,
   plan before an accepted spec, and any code before a plan a person approved.
 
+## Claude models (pick the model and effort when you open the chat for a stage)
+Use the newest version of each family your tool offers. Effort is the reasoning level where the tool lets you set it
+(Claude Code: `/model`, `/effort`; Copilot: the model picker and its thinking setting).
+The **risk areas** below: authorization, money/rating, claim decisions, personal data, the schema.
+- **Intent:** Claude Sonnet, effort `medium`. An interview that records what and why; no design.
+- **Spec:** Claude Sonnet, effort `high`; Claude Opus, effort `high`, when the change touches a risk area (its areas
+  of concern need policy judgement).
+- **Plan:** Claude Opus, effort `high`; it sets the size, risks and tests that Build follows. Claude Sonnet, effort
+  `high`, for a small spec that touches no risk area.
+- **Build**, by plan.md `Size` (recorded in its `Build model` line):
+  - **S:** Claude Sonnet, effort `medium`. Small and well specified; a faster, cheaper model does it as well.
+  - **M:** Claude Sonnet, effort `high`; Claude Opus, effort `high`, if it touches a risk area.
+  - **L:** Claude Opus, effort `high`; `xhigh` when it combines several risk areas or its riskiest step is hard to
+    test.
+- **Claude Fable** (most capable, about twice Opus's price): only for an unusually hard, cross-cutting change, or when
+  Opus at `xhigh` has already failed at it. Effort `high`.
+- When in doubt, choose the stronger model.
+
 ## Running commands and subagents
 - Build starts in a **new chat** with the prompt the plan turn ended with; the approved plan.md is the context. Pick
   the model and effort its `Build model` line names before pasting the prompt.

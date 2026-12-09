@@ -50,16 +50,8 @@ each changed screen and of each state whose layout the spec describes; list the 
 When in doubt, choose the larger size.
 
 **Build model and effort** (the `Build model` line; the engineer picks them in the new Build chat before pasting the
-prompt). Name the model family; use the newest version of it the engineer's tool offers. Effort is the reasoning level
-where the tool lets you set it (Claude Code: `/model` or `/effort`; elsewhere the model picker's thinking setting).
-- **S** → Claude Sonnet, effort `medium`: small and well specified; a faster, cheaper model does it as well.
-- **M** → Claude Sonnet, effort `high`. If it touches authorization, money/rating, claim decisions, personal data or
-  the schema → Claude Opus, effort `high`.
-- **L** → Claude Opus, effort `high`; `xhigh` when it combines several of those risk areas (for example money and a
-  migration and a workflow change), or when the plan's riskiest step is hard to test.
-- **Claude Fable** (most capable, about twice Opus's price) only for an unusually hard, cross-cutting change, or when
-  Opus at `xhigh` has already failed at the plan; effort `high`.
-When in doubt, choose the stronger model, as with Size. Give the reason in a few words (the size and the risk areas).
+prompt): choose them from "Claude models" in AGENTS.md, by the Size you chose and the risk areas the change touches.
+Give the reason in a few words (the size and the risk areas).
 
 **Self-check before you show the plan.** Fix the plan until every line holds:
 - Every new or changed state-changing endpoint has integration tests for success, 400, 401 (no user, as in
