@@ -165,19 +165,58 @@ export const repoRoot = () => git('rev-parse', '--show-toplevel') || '.'
 export const verifyCommand = () =>
   process.platform !== 'win32' && existsSync(join(repoRoot(), 'scripts', 'verify.sh')) ? './scripts/verify.sh' : 'powershell -ExecutionPolicy Bypass -File .\\scripts\\verify.ps1'
 
+// What a verify run vouches for: everything git sees except the stage documents, docs, agent and editor settings and
+// Markdown. Build and lint configuration (client/package.json, Vite/ESLint/TypeScript config, Directory.*.props,
+// .editorconfig, Meridian.slnx) and scripts/ count: changing them after a PASS can change the result.
+const NOT_VERIFIED = /^(intent|docs|\.github|\.vscode|\.claude|\.copilot-eval)\/|\.md$/i
+
+/**
+ * Uncommitted changes to verified paths, deletions and both sides of a move included. Read with -z and untrimmed:
+ * git() trims its output, which cut the leading space off the first porcelain line (" M src/a.cs" was read as
+ * "rc/a.cs"), so the first edited file was never counted.
+ */
+function changedPaths(root) {
+  let out = ''
+  try {
+    out = execFileSync('git', ['status', '--porcelain=v1', '-z', '-uall'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+  } catch {
+    return []
+  }
+  const entries = out.split('\0')
+  const paths = []
+  for (let i = 0; i < entries.length; i++) {
+    if (entries[i].length < 4) continue
+    paths.push(entries[i].slice(3))
+    // With -z a rename or copy ("R"/"C") is followed by its other path as a separate entry.
+    if (/[RC]/.test(entries[i].slice(0, 2))) paths.push(entries[++i])
+  }
+  return paths.filter((p) => p && !NOT_VERIFIED.test(p))
+}
+
+/**
+ * When a path last changed: the later of its mtime and ctime (a move or copy that keeps the mtime still sets the
+ * ctime). A deleted path has no times of its own; the nearest folder that still exists changed when it was removed.
+ */
+function changedAt(root, path) {
+  for (let p = path; ; p = posix.dirname(p)) {
+    try {
+      const s = statSync(join(root, p))
+      return Math.max(s.mtimeMs, s.ctimeMs)
+    } catch {
+      if (p === '.' || p === '/') return Date.now()
+    }
+  }
+}
+
 /**
  * The machine-written verify result (scripts/verify.* write .copilot-eval/verify/last.json) compared with the
- * uncommitted code changes. `fresh` is true only when the last run PASSED and started after the newest code edit,
- * so the verdict never depends on a model reading terminal output.
+ * uncommitted changes. `fresh` is true only when the last run PASSED on this commit and started after the newest
+ * change (an edit, a deletion or a move), so the verdict never depends on a model reading terminal output.
  */
 export function verifyState() {
   const root = repoRoot()
-  const changed = git('status', '--porcelain=v1', '-uall')
-    .split('\n')
-    .filter(Boolean)
-    .map((l) => l.slice(3).split(' -> ').pop().replace(/^"|"$/g, ''))
-    .filter((p) => /^(src|client\/src|tests)\//.test(p) && existsSync(join(root, p)))
-  const newestChange = Math.max(0, ...changed.map((p) => statSync(join(root, p)).mtimeMs))
+  const changed = changedPaths(root)
+  const newestChange = Math.max(0, ...changed.map((p) => changedAt(root, p)))
   let last = null
   try {
     last = JSON.parse(readFileSync(join(root, '.copilot-eval', 'verify', 'last.json'), 'utf8').replace(/^﻿/, ''))

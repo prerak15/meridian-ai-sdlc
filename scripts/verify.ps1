@@ -14,8 +14,9 @@
            The client checks run alongside the .NET steps in one hidden process (its own log, verify-<…>.client.log,
            copied into the main log when it ends). Every step prints how long it took.
 .PARAMETER SkipClient  Only verify the .NET solution.
-.PARAMETER IfStale     Reuse the last run instead of rebuilding when it PASSED on this commit and no code file
-                       (src/, client/src/, tests/) changed since it started. Prints "VERIFY: PASSED (reused …)".
+.PARAMETER IfStale     Reuse the last run instead of rebuilding when it PASSED on this commit and nothing it checks
+                       (any file but intent/, docs/, .github/, .vscode/ and Markdown) was edited, moved or deleted
+                       since it started. Prints "VERIFY: PASSED (reused …)".
 .EXAMPLE   powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1
 .EXAMPLE   powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -IfStale
 #>
