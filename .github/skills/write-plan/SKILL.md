@@ -4,7 +4,7 @@ description: Produce plan.md, the implementation plan for an accepted spec.md (S
 ---
 # Write plan.md (no code changes in this step)
 
-Inputs: `spec.md` and `intent.md` accepted and committed by a person (not "self-approved" — if either is not, stop and say so) in `intent/<ID>-<slug>/`, AGENTS.md. Read every file you plan to change.
+Inputs: `spec.md` and `intent.md` accepted by a person in the file (not "self-approved" — if either is not, stop and say so; a saved, uncommitted acceptance counts) in `intent/<ID>-<slug>/`, AGENTS.md. Read every file you plan to change.
 
 **First, the open questions.** Every open question in intent.md and every area of concern in spec.md needs an `Answer`
 line from the engineer. If one has none, ask it word for word in your reply, then end your turn, and record the reply
@@ -77,8 +77,8 @@ Give the reason in a few words (the size and the risk areas).
 Let the engineer interrogate the plan: what could the change break, which step is most risky, and which other options
 did you choose not to take? Iterate until an engineer who has never seen the conversation could implement the change
 from the plan alone. The engineer approves by filling "Approved by" (a tech lead or architect for higher-risk changes)
-and commits plan.md — never fill "Approved by" or set `Status: approved` yourself, and do not start implementing in
-the same turn (the `approval-gate` hook blocks both, and blocks code edits until a person has approved and committed the plan); it joins the audit trail and the local review checks the eventual diff against it.
+and saves plan.md — never fill "Approved by" or set `Status: approved` yourself, and do not start implementing in
+the same turn (the `approval-gate` hook blocks both, and blocks code edits until a person has approved the plan); it joins the audit trail and the local review checks the eventual diff against it.
 
 End your turn with every open question in plan.md still unanswered, word for word (`stop-gate` checks; code waits for
 the answers), the approval line — replace `Status: draft · Approved by: <name, date>` with
