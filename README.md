@@ -49,7 +49,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1               # bu
 ```
 The app uses SQL Server LocalDB (`(localdb)\MSSQLLocalDB`, database `MeridianInsurance`): migrations run on start, demo data is seeded once into an empty database, and data is kept between runs. No script deletes it.
 To work on the code, run the VS Code task **run all** instead (API with `dotnet watch`, UI with Vite, both reloading on save).
-After a fresh clone, run the [after-clone checklist](docs/ai-sdlc/AFTER-CLONE-CHECKLIST.md) before any AI work.
+After a fresh clone, run the [VDI checklist](docs/ai-sdlc/VDI-CHECKLIST.md) before any AI work.
 `-ExecutionPolicy Bypass` lets the scripts run without changing the machine's execution policy.
 Do not chain commands with `&&` in Windows PowerShell 5.1; run them one at a time.
 
@@ -80,12 +80,13 @@ tests/                       UnitTests · IntegrationTests · ArchitectureTests
 client/                      Vue SPA
 scripts/                     verify / app (Windows PowerShell 5.1), verify-fresh.mjs
 evals/                       Agent eval tasks + checker (run locally)
-docs/                        architecture.md, ai-sdlc/ (PLAYBOOK, FEATURE-BACKLOG tickets, EVALUATION-SCORECARD)
+docs/                        architecture.md, ai-sdlc/ (VDI-CHECKLIST, STAGE-PROMPTS, PLAYBOOK, FEATURE-BACKLOG, EVALUATION-SCORECARD)
 ```
 `main` is the only branch: GitHub Copilot in VS Code on Windows (the VDI).
 
 ## Running the evaluation
-**First time on the work machine:** follow [docs/ai-sdlc/FIRST-RUN-GUIDE.md](docs/ai-sdlc/FIRST-RUN-GUIDE.md).
+**First time on the VDI:** run [docs/ai-sdlc/VDI-CHECKLIST.md](docs/ai-sdlc/VDI-CHECKLIST.md). It ends with one full
+change (FEAT-02) through every stage.
 
 1. Read [docs/ai-sdlc/PLAYBOOK.md](docs/ai-sdlc/PLAYBOOK.md), including **Not compatible with Copilot**.
 2. Pick a ticket from [docs/ai-sdlc/FEATURE-BACKLOG.md](docs/ai-sdlc/FEATURE-BACKLOG.md); branch `feat/<ID>-<slug>`.
