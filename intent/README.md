@@ -7,7 +7,7 @@ together with the diff, its tests and the local review findings they are the aud
 |---|---|---|---|
 | `intent.md` | 1 Plan | Originator brainstorming with Copilot (`/write-intent`) | Product owner (`Status: accepted`) |
 | `spec.md` | 2 Design | Copilot (`/write-spec`) with the brand, security, compliance and UX skills | Product owner; flagged concerns resolved with policy owners; tech lead for higher risk |
-| `plan.md` | 3 Build | Copilot **Plan** agent (`write-plan` skill) | Engineer (`Approved by:`); tech lead or architect for higher risk |
+| `plan.md` | 3 Build | Copilot (`/write-plan`) | Engineer (`Approved by:`); tech lead or architect for higher risk |
 
 Each `write-*` skill in `.github/skills/` holds its document's outline. IDs: ticket `FEAT-nn`, bug `BUG-yyyymmdd-slug`. Work on a branch named `feat/<ID>-<slug>` or
 `fix/<ID>-<slug>` so the hooks can find the folder. Every change has its own ID.

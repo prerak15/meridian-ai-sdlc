@@ -54,9 +54,11 @@ Status: accepted · Accepted by: Prerak Gupta, <yyyy-mm-dd>
 ```
 
 ## Stage 3 · Plan: Claude Opus, effort `high`
-Use Claude Sonnet at `high` for a small spec that touches no risk area. Use Copilot's **Plan** agent.
+Use Claude Sonnet at `high` for a small spec that touches no risk area. Use **Agent** mode, as in Stages 1 and 2:
+Copilot's built-in Plan agent is read-only and cannot write plan.md, and `approval-gate` already blocks code until you
+approve the plan.
 ```text
-Use the write-plan skill for intent/<ID>-<slug>. First ask me any open question in intent.md or area of concern in spec.md that has no answer. Then write plan.md and tell me what this could break, the riskiest step and what you chose not to do. Ask me the plan's open questions. Leave Status: draft, stop, and tell me the Build model, effort and prompt.
+/write-plan intent/<ID>-<slug> — First ask me any open question in intent.md or area of concern in spec.md that has no answer and record my answers there word for word. Then write plan.md and tell me what this could break, the riskiest step and what you chose not to do. Ask me the plan's open questions. Leave Status: draft, stop, and tell me the Build model, effort and prompt.
 ```
 **Approve** (and commit it with the change). In `plan.md`, replace `Status: draft · Approved by: <name, date>` with:
 ```text

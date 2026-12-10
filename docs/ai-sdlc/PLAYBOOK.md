@@ -20,7 +20,7 @@ Humans stay accountable at each gate.
 |---|---|---|---|
 | 1 Plan | Capture as intent.md | `intent/<ID>-<slug>/intent.md`; template encoded as skill `write-intent`; intent home = `intent/` in the repo | `.github/skills/write-intent` (invoke `/write-intent`) |
 | 2 Design | Requirements and design | `spec.md` beside intent.md; slash command `/write-spec`; brand, security, compliance and UX policies as skills | `.github/skills/write-spec`, `brand-guidelines`, `secure-api-endpoint`, `insurance-compliance`, `vue-ui-standards` (+ `insurance-domain-rules`, `ef-core-schema-change`) |
-| 3 Build | Plan mode as the default starting point | Copilot's built-in **Plan** agent + skill `write-plan` → committed `plan.md` with "Approved by" | Plan agent; `.github/skills/write-plan` |
+| 3 Build | Plan mode as the default starting point | Copilot **Agent** mode + skill `write-plan` → committed `plan.md` with "Approved by"; `approval-gate` blocks code until a person approves it (Copilot's built-in Plan agent is read-only and cannot write plan.md) | `.github/skills/write-plan` (invoke `/write-plan`) |
 | 3 Build | Auto mode | Copilot **Agent** mode with **Assisted permissions** (VS Code's auto mode: the agent works without asking and stops for clarifications and at the gates); the hooks are the safety net in every mode | The chat's permissions picker; `chat.useHooks` in User settings — [VDI-CHECKLIST.md](VDI-CHECKLIST.md) E |
 | 3 Build | The CLAUDE.md | Commands (with healthy output) · Conventions · Architecture · Things Claude gets wrong · Verifying your work | `AGENTS.md` |
 | 3 Build | Skills as institutional knowledge | One folder per policy with `SKILL.md`, named owner and version | `.github/skills/<name>/SKILL.md` |
@@ -63,9 +63,11 @@ prompt for each stage, and the exact acceptance lines, are in [STAGE-PROMPTS.md]
    changes).
 
 ### Stage 3 · Build
-1. **Plan mode.** Switch Copilot to the **Plan** agent, attach `intent.md` and `spec.md`, and ask for an implementation
-   plan using the `write-plan` skill. Interrogate it: *what could this break, which step is riskiest, what did you
-   choose not to do?* Iterate until an engineer who never saw the conversation could implement from the plan alone.
+1. **Plan mode.** In a new chat in **Agent** mode, run `/write-plan intent/<ID>-<slug>`: it reads `intent.md` and
+   `spec.md` and writes `plan.md`, and `approval-gate` keeps code untouched until the plan is approved (Copilot's
+   built-in Plan agent is read-only, so it cannot write plan.md). Interrogate it: *what could this break, which step
+   is riskiest, what did you choose not to do?* Iterate until an engineer who never saw the conversation could
+   implement from the plan alone.
 2. Fill **Approved by**, make the "Human applies" edits, and commit them with `plan.md`. **Gate:** engineer approves;
    tech lead or architect for higher risk.
 3. **Auto mode.** In a new chat, switch to **Agent** mode with **Assisted** permissions and let Claude implement the
@@ -116,7 +118,7 @@ decision.
 |---|---|---|---|
 | 1 | CLAUDE.md is the file the agent reads every session | Copilot reads `AGENTS.md` (CLAUDE.md only in its deprecated Local harness) | Current: the CLAUDE.md content lives in AGENTS.md |
 | 2 | Skills and subagents live in `.claude/skills/<name>/` and `.claude/agents/` | Copilot reads `.github/skills/` and `.github/agents/*.agent.md` (`.claude/` only in the deprecated Local harness); agent tools use Copilot's aliases (`read`, `search`, `edit`, `execute`) | Current: `.github/skills/`, `.github/agents/` |
-| 3 | Plan mode **enforces** no edits until the plan is accepted | Copilot's Plan agent is read-only, but nothing stops a user starting in Agent mode | Current: `approval-gate` blocks code changes until a person approved plan.md; `plan-sync` checks the agent's commits. The agent cannot run a script that is not committed, write code from the terminal or apply patches, but a terminal command is judged by its text, which is best effort — review the diff |
+| 3 | Plan mode **enforces** no edits until the plan is accepted | Copilot's Plan agent is read-only: it cannot write plan.md or record the engineer's answers, so Stage 3 runs in Agent mode, which does not block edits by itself | Current: `approval-gate` blocks code changes until a person approved plan.md; `plan-sync` checks the agent's commits. The agent cannot run a script that is not committed, write code from the terminal or apply patches, but a terminal command is judged by its text, which is best effort — review the diff |
 | 4 | Hooks fire on every Claude action and block with exit code 2 | Copilot reads `.github/hooks/*.json` (`version: 1`, events `userPromptSubmitted`, `preToolUse`, `postToolUse`, `agentStop`, `subagentStop`). A preToolUse deny is exit 2 or `permissionDecision: deny`, and a preToolUse hook that crashes denies; a stop hook keeps the agent working only with `{"decision":"block"}` on exit 0, and a stop hook that crashes or times out lets the turn end | Current: `sdlc-gates.json` uses Copilot's format; every guard turns its own errors into a deny or block, and the tests (`node .github/hooks/tests/run.mjs`) feed it Copilot's events. `chat.useHooks` must be on in User settings |
 | 5 | Non-engineers write intent.md in claude.ai / Cowork with a GitHub connector | Copilot has no equivalent for non-engineers | Product owner uses Copilot Chat in VS Code, or writes intent.md by hand |
 | 6 | Stage 2: merging an accepted intent.md triggers a non-interactive job that writes spec.md | Needs CI + headless agent; excluded (local only) | Run `/write-spec` by hand (the playbook's own first step) |

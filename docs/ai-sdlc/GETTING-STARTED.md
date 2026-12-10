@@ -29,7 +29,7 @@ The full machine check is [VDI-CHECKLIST.md](VDI-CHECKLIST.md); run it once on a
 |---|---|---|---|---|
 | 1 Intent | Agent mode | Claude Sonnet (medium) | `intent.md`: the problem and why | Answer its questions, accept |
 | 2 Spec | Agent mode | Claude Sonnet (high); Opus (high) for a risk area | `spec.md`: requirements, areas of concern | Answer the concerns, accept |
-| 3 Plan | **Plan** agent | Claude Opus (high); Sonnet (high) if small and low-risk | `plan.md`: size, files, steps, tests | Answer, approve, make "Human applies" edits |
+| 3 Plan | Agent mode | Claude Opus (high); Sonnet (high) if small and low-risk | `plan.md`: size, files, steps, tests | Answer, approve, make "Human applies" edits |
 | 4 Build | Agent mode, **Assisted** permissions | From plan.md's `Build model` line | Code, tests, `verification.md`, `review.md` | Review and commit |
 
 Risk areas: authorization, money/rating, claim decisions, personal data, the database schema.
@@ -63,8 +63,8 @@ git switch -c feat/<ID>-<slug>
 [STAGE-PROMPTS.md](STAGE-PROMPTS.md)). **You:** answer each area of concern, read `spec.md`, and accept it the same
 way.
 
-**Stage 3 · Plan.** New chat, Copilot's **Plan** agent, the model it named. Paste the prompt it gave you. (If the
-Plan agent cannot write the file, run the same prompt in Agent mode.) **You:** answer its questions, then check in `plan.md`:
+**Stage 3 · Plan.** New chat, the model it named, in Agent mode (Copilot's Plan agent is read-only: it cannot write
+`plan.md`). Paste the prompt it gave you. **You:** answer its questions, then check in `plan.md`:
 - `Size` and `Build model` look right for the change;
 - "Files that change" lists what you expect, and nothing surprising;
 - "Human applies": any edit to a protected file (package versions, `.csproj`, `scripts/`, hooks). Make those edits

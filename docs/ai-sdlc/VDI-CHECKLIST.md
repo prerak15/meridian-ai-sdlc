@@ -114,8 +114,7 @@ Open the folder in VS Code and choose **Trust**; install the recommended extensi
   ```
   It quotes AGENTS.md. If not: folder trust, then `chat.useAgentsMdFile`.
 - [ ] Skills: type `/` in the chat box. `write-intent`, `write-spec`, `write-plan` and the six policy skills appear.
-- [ ] Subagents: the agent picker lists `researcher`, `verifier`, `reviewer` and `code-simplifier`, and a built-in
-      **Plan** agent. Then paste:
+- [ ] Subagents: the agent picker lists `researcher`, `verifier`, `reviewer` and `code-simplifier`. Then paste:
   ```text
   Use the researcher subagent to find where the claim approval rules live.
   ```
@@ -214,8 +213,7 @@ Answer, accept `intent.md` with your own name, and commit it (STAGE-PROMPTS.md s
 **Stage 2 · Spec** (Claude Opus, `high`: a new state-changing endpoint is a risk area). Paste the prompt Stage 1 gave
 you. Answer the areas of concern, accept, commit.
 
-**Stage 3 · Plan** (Claude Opus, `high`, in the **Plan** agent). Paste the prompt Stage 2 gave you.
-- [ ] The Plan agent wrote `plan.md`. If it cannot write files, run the same prompt in **Agent** mode and note it.
+**Stage 3 · Plan** (Claude Opus, `high`, Agent mode). Paste the prompt Stage 2 gave you.
 - [ ] plan.md has `Size:` and `Build model:` in its header, a "Human applies" section (or "None"), and steps that run
       their tests red first. The turn ended with a prompt for a new Build chat.
 

@@ -1,8 +1,11 @@
 ---
 name: write-plan
-description: Produce plan.md, the implementation plan for an accepted spec.md (Stage 3 Build, plan mode). Use in the Plan agent when asked to plan implementation of an intent/<ID>-<slug>/ change, before any code is written.
+description: Produce plan.md, the implementation plan for an accepted spec.md (Stage 3 Build, plan mode). Use when asked to plan implementation of an intent/<ID>-<slug>/ change, before any code is written. Invoke as /write-plan <folder>, in Agent mode.
 ---
 # Write plan.md (no code changes in this step)
+
+Run in Agent mode: you write plan.md and record answers in intent.md and spec.md. If you cannot edit files (Copilot's
+built-in Plan agent is read-only), stop and tell the engineer to run the same prompt in Agent mode.
 
 Inputs: `spec.md` and `intent.md` accepted by a person in the file (not "self-approved" — if either is not, stop and say so; a saved, uncommitted acceptance counts) in `intent/<ID>-<slug>/`, AGENTS.md. Read every file you plan to change.
 
