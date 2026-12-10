@@ -4,7 +4,7 @@ description: Produce plan.md, the implementation plan for an accepted spec.md (S
 ---
 # Write plan.md (no code changes in this step)
 
-Inputs: `spec.md` and `intent.md` accepted by a person (not "self-approved" — if either is not, stop and say so) in `intent/<ID>-<slug>/`, AGENTS.md. Read every file you plan to change.
+Inputs: `spec.md` and `intent.md` accepted and committed by a person (not "self-approved" — if either is not, stop and say so) in `intent/<ID>-<slug>/`, AGENTS.md. Read every file you plan to change.
 
 **First, the open questions.** Every open question in intent.md and every area of concern in spec.md needs an `Answer`
 line from the engineer. If one has none, ask it word for word in your reply, then end your turn, and record the reply
@@ -22,9 +22,11 @@ Build model: <Claude Sonnet|Claude Opus|Claude Fable> · Effort: <medium|high|xh
 (path — new/modified — why. Name the existing file used as the pattern to copy.)
 
 ## Human applies
-(Edits to protected files the engineer makes by hand before Build: `.csproj`, `Directory.Packages.props`,
-`client/package.json`, `global.json`, `.github/hooks/`. The agent cannot edit them; the `protect-paths` hook blocks it.
-"None" when there are none.)
+(Edits to protected files the engineer makes by hand before Build, as the exact change: `.csproj`, `Directory.*.props`,
+`client/package.json`, `package-lock.json`, `global.json`, `scripts/`, `.github/hooks/`, `.vscode/settings.json`. The
+agent cannot change them; the `protect-paths` hook blocks it. Other files the agent may change (lint and test
+configuration, agents, skills, AGENTS.md); the reviewer lists them under "Governance files changed". "None" when there
+are none.)
 
 ## Order of work
 (Numbered small steps, each ≤ ~150 changed lines. Each step writes its tests first and runs them to see them fail,
@@ -43,7 +45,7 @@ test file (`npm --prefix client test -- <file>`). The full verify runs once, aft
 
 ## Open questions
 (Anything the engineer must decide before Build. Ask each in chat before you stop and record the reply under it as
-`Answer (<name>, <yyyy-mm-dd>): <their exact words>`. Code waits until every one is answered (question-gate). "None"
+`Answer (<name>, <yyyy-mm-dd>): <their exact words>[ → <the option chosen, copied from the question>]`. Code waits until every one is answered (question-gate). "None"
 when there are none.)
 
 ## Proof of done
@@ -76,7 +78,7 @@ Let the engineer interrogate the plan: what could the change break, which step i
 did you choose not to take? Iterate until an engineer who has never seen the conversation could implement the change
 from the plan alone. The engineer approves by filling "Approved by" (a tech lead or architect for higher-risk changes)
 and commits plan.md — never fill "Approved by" or set `Status: approved` yourself, and do not start implementing in
-the same turn (the `approval-gate` hook blocks both, and blocks code edits until a person approves); it joins the audit trail and the local review checks the eventual diff against it.
+the same turn (the `approval-gate` hook blocks both, and blocks code edits until a person has approved and committed the plan); it joins the audit trail and the local review checks the eventual diff against it.
 
 End your turn with every open question in plan.md still unanswered, word for word (`stop-gate` checks; code waits for
 the answers), the approval line — replace `Status: draft · Approved by: <name, date>` with

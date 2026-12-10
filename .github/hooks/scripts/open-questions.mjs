@@ -1,16 +1,20 @@
 // Open questions in intent.md, spec.md and plan.md, for question-gate.mjs and stop-gate.mjs (not a hook itself).
-// A question is a numbered item at the start of a line ("1.", "Q2:", "C3.", "**C4.", "⚠5") in a "## Open questions"
-// or "## Areas of concern" section. It is answered when a line in its block reads
+// A question is a numbered item at the start of a line ("1.", "2)", "Q3:", "C4.", "**C5.", "### 6.", "⚠7", "C8 —") in a
+// "## Open questions" or "## Areas of concern" section. It is answered only when a line in its block reads
 //   Answer (<name>, <yyyy-mm-dd>): <the engineer's words>
-// ("Decision …:" is the older spec form) with real text, not a placeholder, and the name is not an AI.
+// with a person's name (not an AI), a date and real text, not a placeholder. "Decision: …", "Answer: …" or an answer
+// without a name or date does not count. A line ending in "?" that is not a numbered question (a bullet before the
+// first numbered one, or a new unindented line after a question's answer) counts as an open question too.
 import { existsSync, readFileSync } from 'node:fs'
 
 const SECTION = /^##\s+(open questions|areas of concern)\b/i
 const SECTION_END = /^#{1,2}\s/
-const ITEM = /^(?:#{3,4}\s+)?(\*\*)?(?:⚠\s*\d+[.):]?|(?:[A-Z]{1,2})?\d+[.):])(?:\*\*)?\s+(\S.*)$/
-const ANSWER = /^\s*(?:[-*+]\s+)?(?:\*\*|_)?(?:Answer|Decision)\b([^:\n]*):(.*)$/i
+const ITEM = /^(?:#{3,4}\s+)?(\*\*)?(?:⚠\s*\d+[.):]?|(?:[A-Z]{1,2})?\d+(?:[.):]|(?=\s+[—–-]\s)))(?:\*\*)?\s+(?:[—–-]\s+)?(\S.*)$/
+const ANSWER = /^\s*(?:[-*+]\s+)?(?:\*\*|__|_)?Answer\s*\(\s*([^,()]*?)\s*,\s*(\d{4}-\d{2}-\d{2})\s*\)\s*(?:\*\*|__|_)?\s*:(.*)$/i
+// Lines that try to answer, whether or not in the form that counts.
+const ANSWER_LIKE = /^\s*(?:[-*+]\s+)?(?:\*\*|__|_)?(?:Answer|Decision|Decided|Resolution|Resolved)\b/i
 const PLACEHOLDER = /^(?:<[^>]*>|\.\.\.|…|tbd|todo|pending|none yet|\?|-|—)?$/i
-const AI = /\b(claude|copilot|gpt|openai|anthropic|assistant|ai|llm|bot)\b|self[\s-]?(approv|answer)/i
+const AI = /\b(claude|copilot|gpt|openai|anthropic|assistant|ai|llm|bot)\b|self[\s-]?(approv|answer|accept)/i
 
 /** Lowercase letters and digits only, single-spaced: "Is **that** OK?" → "is that ok". */
 export const words = (s) =>
@@ -21,26 +25,33 @@ export const words = (s) =>
     .trim()
 
 const clean = (s) => s.replace(/\*\*|__|`/g, '').replace(/\s+/g, ' ').trim()
+const clip = (s) => (s.length > 160 ? `${s.slice(0, 157)}…` : s)
 
-/** "Answer (<name>, <date>): <text>" lines in `text` that count as answers: { who, text, key }. */
+/** "Answer (<name>, <yyyy-mm-dd>): <text>" lines in `text` that count as answers: { who, date, text, key }. */
 export function answerLines(text) {
   const out = []
   for (const line of String(text ?? '').split('\n')) {
     const m = ANSWER.exec(line)
     if (!m) continue
     const who = m[1].trim()
-    const value = clean(m[2]).replace(/^["“']|["”']$/g, '').trim()
-    if (PLACEHOLDER.test(value) || AI.test(who)) continue
-    out.push({ who, text: value, key: words(value) })
+    const value = clean(m[3]).replace(/^["“']|["”']$/g, '').trim()
+    if (!/\p{L}/u.test(who) || who.startsWith('<') || AI.test(who) || PLACEHOLDER.test(value)) continue
+    out.push({ who, date: m[2], text: value, key: words(value) })
   }
   return out
 }
 
-/** The unanswered questions in an artifact's text: { label, key }. The label is what to ask; key matches it in a reply. */
+/**
+ * The open questions in an artifact's text: { label, key, why }. The label is what to ask, the key matches it in a
+ * reply, and `why` says why it counts as open: no answer, an answer not in the form that counts, or a line the gate
+ * cannot read as a numbered question.
+ */
 export function openQuestions(text) {
   const lines = String(text ?? '').replace(/\r/g, '').split('\n')
   const items = []
+  const loose = []
   let inSection = false
+  const asks = (line) => /\?\s*(?:\*\*|__|_)?\s*$/.test(line) && !ANSWER_LIKE.test(line)
   for (const line of lines) {
     if (SECTION.test(line)) {
       inSection = true
@@ -50,17 +61,25 @@ export function openQuestions(text) {
     if (!inSection) continue
     const m = ITEM.exec(line)
     if (m) {
-      items.push({ boldBefore: Boolean(m[1]), first: m[2], body: [] })
+      items.push({ boldBefore: Boolean(m[1]), first: m[2], body: [], answered: false })
       continue
     }
-    items.at(-1)?.body.push(line)
+    const item = items.at(-1)
+    // A question that is not numbered: before the first numbered one, or unindented after a question's answer.
+    if (!item || (item.answered && /^\S/.test(line) && asks(line))) {
+      if (asks(line)) loose.push(line.trim())
+      continue
+    }
+    item.body.push(line)
+    if (answerLines(line).length > 0) item.answered = true
   }
+
   const open = []
   for (const item of items) {
     // The question as written: its first line plus the indented lines that continue it (not bullets or answers).
     const more = []
     for (const line of item.body) {
-      if (!/^\s+\S/.test(line) || /^\s*[-*+]\s/.test(line) || ANSWER.test(line)) break
+      if (!/^\s+\S/.test(line) || /^\s*[-*+]\s/.test(line) || ANSWER_LIKE.test(line)) break
       more.push(line.trim())
     }
     const lead = [item.first, ...more].join(' ')
@@ -69,13 +88,22 @@ export function openQuestions(text) {
     const sentence = /^.*?(?<!\b(?:e\.g|i\.e|etc|vs))\.(?=\s|$)/.exec(lead)?.[0]
     const label = clean(bold ? bold[1] : (/^.*?\?/.exec(lead)?.[0] ?? sentence ?? lead))
     if (PLACEHOLDER.test(label) || /^none\b/i.test(label)) continue
-    if (answerLines(item.body.join('\n')).length > 0) continue
-    open.push({ label: label.length > 160 ? `${label.slice(0, 157)}…` : label, key: words(label).split(' ').slice(0, 8).join(' ') })
+    if (item.answered) continue
+    const tried = item.body.some((l) => ANSWER_LIKE.test(l))
+    open.push({
+      label: clip(label),
+      key: words(label).split(' ').slice(0, 8).join(' '),
+      why: tried ? 'its answer is not in the form "Answer (<name>, <yyyy-mm-dd>): <their words>"' : 'no answer',
+    })
+  }
+  for (const line of loose) {
+    const label = clean(line).replace(/^[-*+]\s+/, '')
+    open.push({ label: clip(label), key: words(label).split(' ').slice(0, 8).join(' '), why: 'a question that is not numbered' })
   }
   return open
 }
 
-/** Unanswered questions in intent/<folder>/<kind>.md for each kind, as "path: label" lines. */
+/** Unanswered questions in intent/<folder>/<kind>.md for each kind: { path, label, key, why }. */
 export function unansweredIn(folder, kinds) {
   const out = []
   for (const kind of kinds) {
@@ -86,10 +114,19 @@ export function unansweredIn(folder, kinds) {
   return out
 }
 
+/** How to fix a question that is open, for a block message. */
+export const howToAnswer =
+  'Ask the engineer each one, word for word, one or two at a time, in your reply, then end your turn and wait. Under ' +
+  'each question record their reply as "Answer (<their name>, <yyyy-mm-dd>): <their exact words>", and when they ' +
+  'pick an option ("go with your recommendations"), add " → <that option, copied from the question>". Never answer or ' +
+  'decide one yourself, even with a recommendation: put your recommendation in the question. A line the gate cannot ' +
+  'read: number each question at the start of a line (1., 2. … or C1., C2. …) with its answer indented under it, or ' +
+  'write "None".'
+
 /**
- * What the engineer typed in this chat: their messages and their AskUserQuestion answers, from the transcript the host
- * passes (Claude Code does). Skill text, compaction summaries, system reminders and other tool results are not theirs.
- * null when there is no transcript this can read.
+ * What the engineer typed in this chat: their messages and their AskUserQuestion answers, from the transcript, when the
+ * host passes one. Skill text, compaction summaries, system reminders and other tool results are not theirs.
+ * null when there is no transcript this can read. On Copilot the prompt log (lib.mjs engineerPrompts) is the source.
  */
 export function engineerWords(event) {
   const path = event.transcript_path ?? event.transcriptPath

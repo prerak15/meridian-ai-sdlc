@@ -2,33 +2,12 @@
   // ---- GitHub Copilot + Claude models: load the playbook configuration ----
   // Copilot reads its configuration natively: AGENTS.md (instructions), .github/agents/*.agent.md (subagents),
   // .github/hooks/*.json (hooks), .github/skills/ (skills) and .mcp.json (MCP servers).
-  // chat.useHooks is also a user setting: if hooks do not fire, check it is on there and the folder is trusted.
+  // Copilot takes chat.useHooks from User settings only; a workspace value is ignored. It is set once per machine:
+  // docs/ai-sdlc/VDI-CHECKLIST.md, section E. The value below only documents the expectation. Build chats run in
+  // Assisted permissions (VS Code's auto mode); the hooks are the safety net in every mode.
   "chat.useAgentsMdFile": true,
   "chat.useHooks": true,
   "chat.hooks.showWarnings": true,
-
-  // Stage 3 "auto mode": once the plan is approved, the safe inner loop runs without a per-command prompt.
-  // Anything not listed still asks. Publishing is additionally blocked by the push-gate hook.
-  "chat.tools.terminal.autoApprove": {
-    "dotnet build": true,
-    "dotnet test": true,
-    "dotnet restore": true,
-    "npm --prefix client run typecheck": true,
-    "npm --prefix client run lint": true,
-    "npm --prefix client test": true,
-    "powershell -ExecutionPolicy Bypass -File .\\scripts\\verify.ps1": true,
-    ".\\scripts\\verify.ps1": true,
-    "powershell -ExecutionPolicy Bypass -File .\\scripts\\app.ps1": true,
-    "/^git (status|diff|log|show|add|commit)\\b/": true,
-    // Read-only inspection: an approval prompt here stalls the agent until someone clicks it.
-    "/^git --no-pager (status|diff|log|show)\\b/": true,
-    "/^(Get-Content|Select-String|Get-ChildItem|Get-Item|Test-Path|Resolve-Path|Get-Location)\\b/": true,
-    "/^(cat|ls|head|tail|grep|wc|pwd)\\b/": true,
-    "node scripts/verify-fresh.mjs": true,
-    "/^git push\\b/": false,
-    "/\\bgh\\b/": false,
-    "/\\brm\\b|Remove-Item/": false
-  },
 
   // ---- .NET ----
   "dotnet.defaultSolution": "Meridian.slnx",

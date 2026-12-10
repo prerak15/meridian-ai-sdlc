@@ -15,7 +15,14 @@ severity, apply its nit cap and exclusions. For the Compliance pass read the cha
 3. Read other code only where a hunk needs context to be judged (a caller, a contract, a rule it relies on).
 4. Compare the changed files with plan.md "Files that change". List each file that is not there under
    "Unplanned files" and review it in full: an **Important** Compliance finding when it changes behaviour the plan
-   does not describe, otherwise a Nit (add it to plan.md).
+   does not describe, otherwise a Nit (add it to plan.md). Skip `review.md` and `verification.md` in the change
+   folder: the `verdict-gate` hook writes them from the verdicts; they are not part of the change you review.
+5. List under "Governance files changed" every changed file that steers or judges the agent: `AGENTS.md`,
+   `REVIEW.md`, `.github/` (agents, skills, hooks), `.vscode/`, `.mcp.json`, `evals/`, `scripts/`, lint,
+   type, test and format configuration (`client/*.config.*`, `client/tsconfig*.json`, `.editorconfig`,
+   `.gitattributes`), `tests/Meridian.ArchitectureTests/`, `nuget.config`, `Meridian.slnx`. Review each in full; a
+   change that weakens a check (a disabled rule, a removed test, a skipped step) is an **Important** finding. The
+   engineer reads this list first and reruns the evals when it is not "none".
 
 **Re-review after a fix.** When the caller gives you the `Reviewed at` time of an earlier review of this change,
 review in full only the changed files written after that time (`(Get-Item <path>).LastWriteTimeUtc`) and any file
@@ -40,6 +47,7 @@ Reply in this shape and end with exactly one verdict line:
 Reviewed at: <UTC time from step 1>
 Files reviewed: <all changed files, n> | <re-review: the files written since, n>
 Unplanned files: <list, or "none">
+Governance files changed: <list, or "none">
 Findings: <by severity, each tagged with its pass>
 VERDICT: PASS
 ```

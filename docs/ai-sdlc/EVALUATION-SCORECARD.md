@@ -15,6 +15,6 @@ in `evaluation-log.csv`.
 | 4 Test | Feedback loop | First-pass verification success for agent-written changes | Review time per change; defects found later | verify output |
 | 4 Test | Continuous evals | Eval pass rate over time | Regressions caught by evals vs found later | `evals/check.mjs` results |
 | 5 Deploy | Local AI review | Time to first review; share of findings resolved without the engineer editing | Defects caught before acceptance vs after | reviewer output |
-| 5 Deploy | Approval gates | Time waiting at each gate | Gate violations (attempts blocked by hooks) | hook block messages (`[hook-name] reason`) |
+| 5 Deploy | Approval gates | Time waiting at each gate | Gate violations (attempts blocked by hooks) | `.copilot-eval/logs/hook-decisions.jsonl` (every block, with its time and reason) |
 
 Record the Claude model and Copilot/VS Code versions so the same ticket can be compared across models.

@@ -14,9 +14,9 @@
            The client checks run alongside the .NET steps in one hidden process (its own log, verify-<…>.client.log,
            copied into the main log when it ends). Every step prints how long it took.
 .PARAMETER SkipClient  Only verify the .NET solution.
-.PARAMETER IfStale     Reuse the last run instead of rebuilding when it PASSED on this commit and nothing it checks
-                       (any file but intent/, docs/, .github/, .vscode/ and Markdown) was edited, moved or deleted
-                       since it started. Prints "VERIFY: PASSED (reused …)".
+.PARAMETER IfStale     Reuse the last run instead of rebuilding when it PASSED on exactly the content there is now:
+                       every file it checks (any file but intent/, docs/, .github/, .vscode/ and Markdown) still has
+                       the content the run recorded as its fingerprint. Prints "VERIFY: PASSED (reused …)".
 .EXAMPLE   powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1
 .EXAMPLE   powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -IfStale
 #>
@@ -38,12 +38,14 @@ $resultFile = Join-Path $dir 'last.json'
 $log = Join-Path $dir ('verify-{0}.log' -f (Get-Date -Format 'yyyyMMdd-HHmmss'))
 $startedAt = (Get-Date).ToUniversalTime().ToString('o')
 $head = (git rev-parse HEAD 2>$null | Out-String).Trim()
+$fingerprint = ''
 
 function Save-Result([string]$Result, [string]$FailedStep = '', [int]$ExitCode = 0) {
     $finished = ''
     if ($Result -ne 'RUNNING') { $finished = (Get-Date).ToUniversalTime().ToString('o') }
     $json = [ordered]@{ result = $Result; failedStep = $FailedStep; exitCode = $ExitCode; startedAt = $startedAt
-        finishedAt = $finished; head = $head; skipClient = [bool]$SkipClient; pid = $PID; log = $log } | ConvertTo-Json -Compress
+        finishedAt = $finished; head = $head; fingerprint = $fingerprint; skipClient = [bool]$SkipClient; pid = $PID
+        log = $log } | ConvertTo-Json -Compress
     [IO.File]::WriteAllText($resultFile, $json, $utf8)
 }
 function Out-Line([string]$Text) {
@@ -162,13 +164,21 @@ try {
         Run "client format ($($changedClient.Count) changed client file(s))" { Format-ClientFiles $changedClient }
     }
     if ($changedCs.Count -gt 0 -or $changedClient.Count -gt 0) {
-        # Formatting rewrote files after the run started. stop-gate, verdict-gate and -IfStale count a run as current
-        # only if it started after the newest code change, so the run starts now, after the formatting.
+        # Formatting rewrote files after the run started, so the run starts now, after the formatting.
         $startedAt = (Get-Date).ToUniversalTime().ToString('o')
-        Save-Result 'RUNNING'
     }
-    # The client lane starts only now, after $startedAt is final: every check must read the files after the time the
-    # run records as its start, or a file saved in between would count as checked without having been.
+    # What this run checks: a fingerprint of the content of every file it covers, taken after the formatting.
+    # stop-gate, verdict-gate and -IfStale count the run as current only while the files still have exactly this
+    # content. A run that cannot take it fails here: it could never count as current.
+    $fingerprint = (node scripts/verify-fresh.mjs --fingerprint | Out-String).Trim()
+    if ($fingerprint -notmatch '^[0-9a-f]{64}$') {
+        Out-Line 'Could not take the fingerprint of the checked files (node scripts/verify-fresh.mjs --fingerprint). Is git on PATH?'
+        $fingerprint = ''
+        Fail 'fingerprint of the checked files' 1
+    }
+    Save-Result 'RUNNING'
+    # The client lane starts only now, after the fingerprint is taken: every check must read the files after it, or a
+    # file saved in between would count as checked without having been.
     if (-not $SkipClient) { $clientLane = Start-ClientLane }
     Run 'dotnet build (warnings are errors)' { dotnet build Meridian.slnx --nologo -v q }
     Run 'dotnet test (unit, integration, architecture)' { dotnet test --solution Meridian.slnx --no-build }

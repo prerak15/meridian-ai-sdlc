@@ -6,8 +6,8 @@ description: Turn an accepted intent.md into a requirements and design spec.md (
 
 Owner: Tech lead. Version 1.0.
 
-Inputs: `intent/<ID>-<slug>/intent.md` (must have `Status: accepted`, set by a person — if it is
-draft or was accepted by an AI ("self-approved"), stop and say so) and AGENTS.md.
+Inputs: `intent/<ID>-<slug>/intent.md` (must have `Status: accepted`, set and committed by a person — if it is
+draft, accepted only in the working copy, or accepted by an AI ("self-approved"), stop and say so) and AGENTS.md.
 
 **First, the intent's open questions.** If any has no `Answer` line, ask the engineer each one, word for word, one or
 two at a time, in your reply, then end your turn, and record each reply
@@ -45,16 +45,17 @@ FR-1 Given … when … then …
 (Number them C1, C2 … at the start of a line. Each: the concern, which policy/skill it relates to, options (indented
 a, b …), recommendation, who must decide, and the question that decides it. Flag anything where policies conflict or
 the intent is ambiguous. Never silently resolve these: ask each in chat before you stop and record the reply under it
-as `Answer (<name>, <yyyy-mm-dd>): <their exact words>`. plan.md waits until every one is answered (question-gate).
+as `Answer (<name>, <yyyy-mm-dd>): <their exact words>[ → <the option chosen, copied from the question>]`. plan.md waits until every one is answered (question-gate).
 The intent's open questions are answered in intent.md, not here.)
 
 ## Out of scope
 ```
 Finish by asking the engineer each area of concern as a question, word for word, in your reply, then end your turn, and
 record each reply under it as `Answer (<name>, <yyyy-mm-dd>): <their exact words>`; the product owner settles them
-with each named policy owner. Never decide one yourself. Commit spec.md alongside intent.md — the pair records what
-was asked for and what was decided. The product owner (with a tech lead for higher-risk changes) accepts the spec by
-replacing `Status: draft` with `Status: accepted · Accepted by: <name>, <yyyy-mm-dd>`; that acceptance starts Stage 3
+with each named policy owner. Never decide one yourself. spec.md sits beside intent.md — the pair records what was
+asked for and what was decided. The product owner (with a tech lead for higher-risk changes) accepts the spec by
+replacing `Status: draft` with `Status: accepted · Accepted by: <name>, <yyyy-mm-dd>` and committing it from their own
+terminal (never yours: the hooks refuse it); that commit starts Stage 3
 (plan mode). **Stop here**: leave `Status: draft` and end your turn with every area of concern still unanswered, word
 for word (`stop-gate` checks), the acceptance line, and the next stage — the Plan model and effort from "Claude models"
 in AGENTS.md and the Stage 3 prompt from `docs/ai-sdlc/STAGE-PROMPTS.md`, for a new chat. Never accept the spec

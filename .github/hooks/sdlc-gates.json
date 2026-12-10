@@ -1,6 +1,13 @@
 {
   "version": 1,
   "hooks": {
+    "userPromptSubmitted": [
+      {
+        "type": "command",
+        "command": "node .github/hooks/scripts/prompt-log.mjs",
+        "timeoutSec": 10
+      }
+    ],
     "preToolUse": [
       {
         "type": "command",
@@ -19,14 +26,14 @@
       {
         "type": "command",
         "command": "node .github/hooks/scripts/stop-gate.mjs",
-        "timeoutSec": 15
+        "timeoutSec": 30
       }
     ],
     "subagentStop": [
       {
         "type": "command",
         "command": "node .github/hooks/scripts/verdict-gate.mjs",
-        "timeoutSec": 15
+        "timeoutSec": 30
       }
     ]
   }

@@ -5,7 +5,7 @@ A sample **insurance policy administration and claims system** (fictitious carri
 
 - **Backend:** .NET 10 LTS · ASP.NET Core · EF Core 10 (SQL Server LocalDB for dev · in-memory SQLite for tests) · Clean Architecture
 - **Frontend:** Vue 3.5 · TypeScript 6 · Vite 8 · Vuetify 4 · Pinia 4 · Vue Router 5
-- **Quality:** 63 .NET tests (unit, integration, architecture) · 16 Vitest specs · warnings as errors · type-checked ESLint
+- **Quality:** 106 .NET test methods (unit, integration, architecture) · 25 Vitest tests · warnings as errors · type-checked ESLint
 - **AI SDLC:** the playbook's Stages 1–5 (Deploy = local review only) — see [docs/ai-sdlc/PLAYBOOK.md](docs/ai-sdlc/PLAYBOOK.md)
 
 ## What the app does
@@ -49,7 +49,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1               # bu
 ```
 The app uses SQL Server LocalDB (`(localdb)\MSSQLLocalDB`, database `MeridianInsurance`): migrations run on start, demo data is seeded once into an empty database, and data is kept between runs. No script deletes it.
 To work on the code, run the VS Code task **run all** instead (API with `dotnet watch`, UI with Vite, both reloading on save).
-After a fresh clone, run the [VDI checklist](docs/ai-sdlc/VDI-CHECKLIST.md) before any AI work.
+After a fresh clone, run the [VDI checklist](docs/ai-sdlc/VDI-CHECKLIST.md) before any AI work. New to the workflow?
+Start with [GETTING-STARTED.md](docs/ai-sdlc/GETTING-STARTED.md): setup and your first feature, in three pages.
 `-ExecutionPolicy Bypass` lets the scripts run without changing the machine's execution policy.
 Do not chain commands with `&&` in Windows PowerShell 5.1; run them one at a time.
 
@@ -57,11 +58,13 @@ Do not chain commands with `&&` in Windows PowerShell 5.1; run them one at a tim
 - Copy or clone the repo, run the setup commands above, then make every remote fetch-only:
   `git remote | ForEach-Object { git remote set-url --push $_ PUSH-DISABLED }` (`git remote -v` then shows
   `PUSH-DISABLED` as each push URL).
-- The `push-gate` hook stops Copilot from pushing, adding remotes, using the GitHub CLI, publishing or deploying.
+- The `push-gate` hook stops Copilot from pushing, adding remotes, using the GitHub CLI, publishing or deploying;
+  `git-gate` stops it rewriting history or git settings. `node .github/hooks/tests/run.mjs` tests every hook.
 - Verify and app logs live in `.copilot-eval/` and are git-ignored.
 - There is no CI workflow and no PR automation; review happens locally (Stage 5).
-- In VS Code, confirm Copilot hooks are enabled (`chat.useHooks`) and that your organisation's Copilot policy allows
-  Claude models, agent mode, skills, hooks and the Playwright MCP server.
+- In VS Code, turn Copilot hooks on (`chat.useHooks`) in your **User** settings
+  ([VDI-CHECKLIST.md](docs/ai-sdlc/VDI-CHECKLIST.md) E), and confirm your organisation's Copilot policy allows Claude
+  models, agent mode, skills, hooks and the Playwright MCP server.
 
 ## Repository layout
 Everything Copilot reads is in its native location: `AGENTS.md`, `.mcp.json` and `.github/`.
@@ -71,10 +74,11 @@ REVIEW.md                    Local review policy: Bugs · Security · Compliance
 .github/agents/              Subagents (*.agent.md): researcher, code-simplifier, verifier, reviewer
 .github/hooks/               sdlc-gates.json (guardrails, approval/stop/verdict gates)
 .github/hooks/scripts/       The hook scripts (*.mjs) sdlc-gates.json runs
+.github/hooks/tests/         run.mjs: the hook tests (node .github/hooks/tests/run.mjs)
 .github/skills/              Skills: write-intent, write-spec, write-plan, brand, security, compliance, UX, domain, schema
 .mcp.json                    Playwright browser for the UI feedback loop (Copilot's workspace MCP file)
-.vscode/                     Copilot settings (hooks on, terminal auto-approve), tasks, launch configs
-intent/                      Artifact chain per change: <ID>-<slug>/intent.md → spec.md → plan.md (+ templates, FEAT-02 example)
+.vscode/                     Workspace settings, tasks, launch configs (Copilot's hook and approval settings are User settings)
+intent/                      Artifact chain per change: <ID>-<slug>/intent.md → spec.md → plan.md (+ FEAT-02 example)
 src/                         Domain · Application · Infrastructure · Api (.NET 10)
 tests/                       UnitTests · IntegrationTests · ArchitectureTests
 client/                      Vue SPA

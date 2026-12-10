@@ -9,7 +9,8 @@ evals/check.mjs         runs one task's checks against the working tree → PASS
 ```
 
 ## When to run
-- Whenever AGENTS.md, a skill, a subagent, a hook or REVIEW.md changes (gate the change on the pass rate).
+- Whenever AGENTS.md, a skill, a subagent, a hook or REVIEW.md changes (gate the change on the pass rate). For a hook,
+  `node .github/hooks/tests/run.mjs` must pass first.
 - When you switch the Claude model in Copilot — run the same tasks with each model to compare.
 - After a defect escapes: write an eval for it so it stays fixed.
 

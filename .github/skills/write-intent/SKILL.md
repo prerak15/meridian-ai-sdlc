@@ -43,12 +43,11 @@ never answer one yourself. spec.md waits until every one is answered (question-g
 ```
 4. Read it back to the originator and correct anything misunderstood. Then ask them every open question that is left,
    word for word, one or two at a time, in your reply, then end your turn for their answer, and record each
-   reply under its question as `Answer (<name>, <yyyy-mm-dd>): <their exact words>`. Never answer or decide one
+   reply under its question as `Answer (<name>, <yyyy-mm-dd>): <their exact words>[ → <the option chosen, copied from the question>]`. Never answer or decide one
    yourself. A question they want to leave open stays unanswered: `question-gate` keeps spec.md from being written
    until it is answered, and `stop-gate` keeps your turn from ending without asking it.
-5. Commit intent.md on the change branch (`feat/<ID>-<slug>`). Author and timestamp join the record. Status stays
-   `draft` until the product owner accepts it by setting `Status: accepted` (committed with their name) — that decision
-   is what starts Stage 2.
+5. intent.md lives on the change branch (`feat/<ID>-<slug>`). Status stays `draft` until the product owner accepts it
+   by setting `Status: accepted` with their name — that decision is what starts Stage 2.
 6. **Stop here.** End your turn with: every open question still unanswered, word for word; that intent.md is ready
    for the product owner, who accepts it by replacing `Status: draft` with
    `Status: accepted · Accepted by: <name>, <yyyy-mm-dd>`; and the next stage — the Spec model and effort from

@@ -19,7 +19,7 @@ nothing you start in the background will ever report back to you. Work strictly 
 
 **Steps**
 1. Note the current time. Run `powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -IfStale` in the
-   foreground. It reuses the caller's run when that PASSED on this commit and no code changed since ("VERIFY: PASSED
+   foreground. It reuses the caller's run when that PASSED and every file it checked is unchanged ("VERIFY: PASSED
    (reused …)"), otherwise it runs everything. If it prints `VERIFY: BLOCKED`, another run is in progress: report
    `VERDICT: BLOCKED — verify already running` and stop.
 2. Read `.copilot-eval/verify/last.json`. It must show `"result":"PASSED"` (with a `startedAt` after step 1 unless
@@ -37,8 +37,10 @@ nothing you start in the background will ever report back to you. Work strictly 
    report `VERDICT: BLOCKED — cannot create <state> through the API` rather than using a record you did not create.
    Never delete, reset or edit records you did not create.
 4. Exercise the changed behaviour and the two nearest neighbouring flows as the relevant personas (agent, underwriter,
-   adjuster, manager, admin): through the API (`Invoke-WebRequest -UseBasicParsing`) and, for UI changes, the
-   Playwright browser tools. Compare with the change's `intent/<ID>-<slug>/spec.md` requirements and `plan.md` "Proof
+   adjuster, manager, admin): through the API, one call per command, in the form
+   `Invoke-RestMethod -Uri http://localhost:5080/api/v1/<route> …` or `Invoke-WebRequest -UseBasicParsing -Uri …`
+   (calls to the local API run without an approval prompt; never `-OutFile`), and, for UI changes, the Playwright
+   browser tools (their run-code tools are blocked: read and drive the page with the others). Compare with the change's `intent/<ID>-<slug>/spec.md` requirements and `plan.md` "Proof
    of done". Use only those browser tools for screens: do not install Playwright or write your own browser scripts.
    If they are missing or fail to start, stop the app and report `VERDICT: BLOCKED — Playwright browser tools
    unavailable` rather than working around it.
