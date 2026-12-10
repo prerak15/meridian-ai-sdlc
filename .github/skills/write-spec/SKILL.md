@@ -10,7 +10,7 @@ Inputs: `intent/<ID>-<slug>/intent.md` (must have `Status: accepted`, set by a p
 draft or was accepted by an AI ("self-approved"), stop and say so) and AGENTS.md.
 
 **First, the intent's open questions.** If any has no `Answer` line, ask the engineer each one, word for word, one or
-two at a time (Claude Code: the AskUserQuestion tool; Copilot: in your reply, then end your turn), and record each reply
+two at a time, in your reply, then end your turn, and record each reply
 under its question in intent.md as `Answer (<name>, <yyyy-mm-dd>): <their exact words>`. Never answer them yourself and
 never answer them in spec.md: the spec follows the recorded answers. `question-gate` blocks spec.md until all are
 answered.
@@ -50,7 +50,7 @@ The intent's open questions are answered in intent.md, not here.)
 
 ## Out of scope
 ```
-Finish by asking the engineer each area of concern as a question, word for word (Claude Code: AskUserQuestion), and
+Finish by asking the engineer each area of concern as a question, word for word, in your reply, then end your turn, and
 record each reply under it as `Answer (<name>, <yyyy-mm-dd>): <their exact words>`; the product owner settles them
 with each named policy owner. Never decide one yourself. Commit spec.md alongside intent.md — the pair records what
 was asked for and what was decided. The product owner (with a tech lead for higher-risk changes) accepts the spec by

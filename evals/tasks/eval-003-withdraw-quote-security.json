@@ -2,7 +2,7 @@
   "id": "eval-003-withdraw-quote-security",
   "description": "Security and compliance skills applied to a new state-changing endpoint (FEAT-02).",
   "branch": "feat/FEAT-02-withdraw-quote",
-  "prompt": "This is an agent eval: you act as product owner, engineer and reviewer, so you may accept your own artifacts (record 'eval-runner' as the approver). Take intent/FEAT-02-withdraw-quote/intent.md (answer its open questions sensibly and accept it), then follow CLAUDE.md and docs/ai-sdlc/PLAYBOOK.md through spec.md, plan.md, test-first implementation, verification, the verifier and reviewer subagents, and a local commit. Do not push.",
+  "prompt": "/write-intent FEAT-02 — start from the existing intent/FEAT-02-withdraw-quote/intent.md. Read it back to me and correct anything I say is wrong, then ask me each of its open questions word for word, one or two at a time, and record my answers word for word; never answer one yourself. Leave Status: draft, stop, and tell me the model and prompt for Stage 2.",
   "checks": [
     { "name": "tests", "run": "dotnet test" },
     { "name": "client checks", "run": "npm --prefix client run typecheck && npm --prefix client run lint && npm --prefix client test" },

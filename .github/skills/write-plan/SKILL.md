@@ -7,8 +7,8 @@ description: Produce plan.md, the implementation plan for an accepted spec.md (S
 Inputs: `spec.md` and `intent.md` accepted by a person (not "self-approved" — if either is not, stop and say so) in `intent/<ID>-<slug>/`, AGENTS.md. Read every file you plan to change.
 
 **First, the open questions.** Every open question in intent.md and every area of concern in spec.md needs an `Answer`
-line from the engineer. If one has none, ask it word for word (Claude Code: the AskUserQuestion tool; Copilot: in your
-reply, then end your turn) and record the reply under it as `Answer (<name>, <yyyy-mm-dd>): <their exact words>`.
+line from the engineer. If one has none, ask it word for word in your reply, then end your turn, and record the reply
+under it as `Answer (<name>, <yyyy-mm-dd>): <their exact words>`.
 Never answer one yourself. `question-gate` blocks plan.md until all are answered.
 
 Write `intent/<ID>-<slug>/plan.md`:

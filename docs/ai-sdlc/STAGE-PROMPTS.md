@@ -7,8 +7,8 @@ questions. Then accept the artifact yourself with the line given and commit it. 
 Replace `<ID>` (e.g. `FEAT-13`) and `<slug>` (e.g. `expiring-quotes-dashboard`); the change folder is
 `intent/<ID>-<slug>`.
 
-**Setting the model.** In Claude Code, run `/model` and pick Sonnet, Opus or Fable, then `/effort medium`, `high` or
-`xhigh`. In Copilot, pick the newest Claude Sonnet or Opus in the model picker and set its thinking level.
+**Setting the model.** In Copilot's model picker, pick the newest version of the Claude model named for the stage, and
+set its thinking level to the effort named.
 
 **Open questions.** Each stage ends by asking you its open questions: the intent's open questions, the spec's areas of
 concern and the plan's open questions. Answer them in the chat. The agent records your words under each question as
@@ -19,16 +19,11 @@ Answer (Prerak Gupta, 2026-12-09): <your answer>
 ```
 
 ## Before Stage 1: create the branch (in a terminal, once per change)
-Windows (from `main`):
 ```powershell
 git switch main
 ```
 ```powershell
 git switch -c feat/<ID>-<slug>
-```
-Mac (from the local `macos` branch):
-```bash
-git switch -c feat/<ID>-<slug> macos
 ```
 
 ## Stage 1 · Intent: Claude Sonnet, effort `medium`
@@ -52,8 +47,7 @@ Status: accepted · Accepted by: Prerak Gupta, 2026-12-09
 ```
 
 ## Stage 3 · Plan: Claude Opus, effort `high`
-Use Claude Sonnet at `high` for a small spec that touches no risk area. In Copilot, use the **Plan** agent. In Claude
-Code, use normal mode. Plan mode also works, but you must approve leaving it before it can write plan.md.
+Use Claude Sonnet at `high` for a small spec that touches no risk area. Use Copilot's **Plan** agent.
 ```text
 Use the write-plan skill for intent/<ID>-<slug>. First ask me any open question in intent.md or area of concern in spec.md that has no answer. Then write plan.md and tell me what this could break, the riskiest step and what you chose not to do. Ask me the plan's open questions. Leave Status: draft, stop, and tell me the Build model, effort and prompt.
 ```

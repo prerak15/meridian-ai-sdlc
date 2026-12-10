@@ -78,12 +78,11 @@ intent/                      Artifact chain per change: <ID>-<slug>/intent.md 鈫
 src/                         Domain 路 Application 路 Infrastructure 路 Api (.NET 10)
 tests/                       UnitTests 路 IntegrationTests 路 ArchitectureTests
 client/                      Vue SPA
-scripts/                     setup / run / verify / app (Windows PowerShell 5.1)
+scripts/                     verify / app (Windows PowerShell 5.1), verify-fresh.mjs
 evals/                       Agent eval tasks + checker (run locally)
 docs/                        architecture.md, ai-sdlc/ (PLAYBOOK, FEATURE-BACKLOG tickets, EVALUATION-SCORECARD)
 ```
-`main` is the Copilot + Windows version and the only branch that is shared. A macOS variant (bash scripts, Claude Code
-wiring) is kept as a local branch on the machine that uses it and is never pushed.
+`main` is the only branch: GitHub Copilot in VS Code on Windows (the VDI).
 
 ## Running the evaluation
 **First time on the work machine:** follow [docs/ai-sdlc/FIRST-RUN-GUIDE.md](docs/ai-sdlc/FIRST-RUN-GUIDE.md).

@@ -42,7 +42,7 @@ never answer one yourself. spec.md waits until every one is answered (question-g
    Answer (<name>, <yyyy-mm-dd>): <their exact words>
 ```
 4. Read it back to the originator and correct anything misunderstood. Then ask them every open question that is left,
-   word for word, one or two at a time (Claude Code: the AskUserQuestion tool; Copilot: in your reply), and record each
+   word for word, one or two at a time, in your reply, then end your turn for their answer, and record each
    reply under its question as `Answer (<name>, <yyyy-mm-dd>): <their exact words>`. Never answer or decide one
    yourself. A question they want to leave open stays unanswered: `question-gate` keeps spec.md from being written
    until it is answered, and `stop-gate` keeps your turn from ending without asking it.

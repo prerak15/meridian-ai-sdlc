@@ -33,14 +33,13 @@ Windows PowerShell 5.1 (no `pwsh`), one command per line, never chain with `&&`;
   earlier change's self-approval. The engineer edits that line; `approval-gate` blocks spec before an accepted intent,
   plan before an accepted spec, and any code before a plan a person approved.
 - Open questions (intent "Open questions", spec "Areas of concern", plan "Open questions") are the engineer's. Ask each
-  word for word, one or two at a time (Claude Code: AskUserQuestion), and record the reply under it as
+  word for word, one or two at a time, in your reply, then end the turn for their answer; record the reply under it as
   `Answer (<name>, <yyyy-mm-dd>): <their exact words>`; never answer or decide one yourself. `question-gate` blocks the
   next stage and code while one is unanswered and refuses an answer the engineer did not give; `stop-gate` keeps a
   turn from ending without asking them.
 
 ## Claude models (pick the model and effort when you open the chat for a stage)
-Use the newest version of each family your tool offers. Effort is the reasoning level where the tool lets you set it
-(Claude Code: `/model`, `/effort`; Copilot: the model picker and its thinking setting).
+Use the newest version of each family Copilot's model picker offers. Effort is that model's thinking setting in Copilot.
 The **risk areas** below: authorization, money/rating, claim decisions, personal data, the schema.
 - **Intent:** Claude Sonnet, effort `medium`. An interview that records what and why; no design.
 - **Spec:** Claude Sonnet, effort `high`; Claude Opus, effort `high`, when the change touches a risk area (its areas
