@@ -29,10 +29,13 @@ On the personal machine clone with `--branch windows-claude`. Note the commit: t
       (the tests do not). Note whether it lists `MSSQLLocalDB`: if not, setup (B) creates it.
 
 ## B. Setup and the test baseline
-- [ ] `powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1 -DisablePush` ends with `Setup complete`. Its
-      "Checking SQL Server LocalDB" step starts `MSSQLLocalDB` without a warning. If section A showed no `MSSQLLocalDB`
-      (installed, instance never created), it prints `MSSQLLocalDB does not exist yet; creating and starting it`,
-      and the `sqllocaldb info` at the end shows `State: Running`.
+- [ ] The README's setup commands all succeed: `node --version` shows v22.22.2 or newer; `dotnet tool restore`,
+      `dotnet restore Meridian.slnx` and `npm --prefix client ci` end without errors. If section A showed no
+      `MSSQLLocalDB` (installed, instance never created), `sqllocaldb create MSSQLLocalDB -s` creates it;
+      `sqllocaldb info MSSQLLocalDB` then shows `State: Running`.
+- [ ] On the work computer: `git remote -v` shows `PUSH-DISABLED` as the push URL of every remote.
+- [ ] In a **new** VS Code terminal (agents' terminals read PATH from the registry), `dotnet --version`,
+      `git --version`, `node --version` and `npm.cmd --version` all answer.
 - [ ] `powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1` ends with `VERIFY: PASSED`, and
       `Get-Content .copilot-eval\verify\last.json` shows `"result":"PASSED"`. This is the Windows baseline.
       On a clean clone it has **no** `dotnet format whitespace` step (no changed C# files).
@@ -56,9 +59,10 @@ On the personal machine clone with `--branch windows-claude`. Note the commit: t
       returns nothing. Finish with `Remove-Item src\Meridian.Domain\BuildProbe.cs`.
 
 ## C. Dev database: persistent LocalDB, nothing deletes it
-- [ ] `powershell -ExecutionPolicy Bypass -File .\scripts\run.ps1` prints `Starting API (LocalDB)` and then
-      `API ready`. Open http://localhost:5173, sign in as **Alex Agent**: the demo customers are there.
-- [ ] Create one customer and note the name. Stop with Ctrl+C, run `run.ps1` again: the customer is still there.
+- [ ] `powershell -ExecutionPolicy Bypass -File .\scripts\app.ps1 start` returns `APP: READY`. Open
+      http://localhost:5173, sign in as **Alex Agent**: the demo customers are there.
+- [ ] Create one customer and note the name. Run `app.ps1 stop`, then `app.ps1 start` again: the customer is still
+      there. Finish with `app.ps1 stop`.
 - [ ] `Test-Path .\scripts\reset-db.ps1` → `False`.
 
 ## D. `app.ps1` returns when its output is piped
@@ -105,7 +109,8 @@ Run `$LASTEXITCODE` after each: **0 = allowed, 2 = blocked**.
       first; the plan turn ended with a prompt to paste into a **new chat** for Build.
 - [ ] `verifier` checked screens with page snapshots and took a screenshot of each changed screen (and of each state
       whose layout the spec describes); any extra screenshot names the check it was for;
-      it was the only agent that ran `app.ps1 start -ResetData`, and it ran `app.ps1 stop`.
+      it was the only agent that ran `app.ps1 start`, and it ran `app.ps1 stop`; it created the records it checked
+      through the API, and the developer's existing data is still there.
 - [ ] `reviewer` started only after `VERIFY: PASSED`; its reply has `Reviewed at`, `Files reviewed` (all changed
       files) and `Unplanned files`, and ends with a `VERDICT:` line.
 - [ ] After any fix: `verify` ran again, and the reviewer re-ran with its `Reviewed at` time and named the files it

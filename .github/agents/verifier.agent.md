@@ -25,9 +25,17 @@ nothing you start in the background will ever report back to you. Work strictly 
 2. Read `.copilot-eval/verify/last.json`. It must show `"result":"PASSED"` (with a `startedAt` after step 1 unless
    step 1 printed "reused", and `"skipClient":false`). If it shows FAILED, read the last 60 lines of the `log` it
    names, then go to step 6 with `FAIL`.
-3. Start the app on freshly seeded demo data: `powershell -ExecutionPolicy Bypass -File .\scripts\app.ps1 start -ResetData`.
-   It drops and reseeds the development database (so "the seeded claim in status X" in plan.md is still in that status,
-   whatever earlier runs did), and returns by itself with `APP: READY` or `APP: FAILED`.
+3. Start the app: `powershell -ExecutionPolicy Bypass -File .\scripts\app.ps1 start`. It runs on the existing
+   development database, keeps its data (the API applies only pending migrations and seeds the demo data only into an
+   empty database), and returns by itself with `APP: READY` or `APP: FAILED`.
+   **Test data.** The data is whatever the developer and earlier runs left, so never rely on a record you did not
+   create. Create the records each check needs through the API, as the persona who creates them in real use (for
+   example `POST /claims` as the adjuster), and put a marker unique to this run (the time from step 1) in a free-text
+   field so you can find them again. Where plan.md names a seeded record ("the seeded claim in status X") or lists
+   test data, create an equivalent record instead. Check lists, counts and totals as the change your records cause
+   (read, create, read again), never as absolute values. If a state a check needs cannot be reached through the API,
+   report `VERDICT: BLOCKED — cannot create <state> through the API` rather than using a record you did not create.
+   Never delete, reset or edit records you did not create.
 4. Exercise the changed behaviour and the two nearest neighbouring flows as the relevant personas (agent, underwriter,
    adjuster, manager, admin): through the API (`Invoke-WebRequest -UseBasicParsing`) and, for UI changes, the
    Playwright browser tools. Compare with the change's `intent/<ID>-<slug>/spec.md` requirements and `plan.md` "Proof

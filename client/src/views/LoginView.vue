@@ -64,8 +64,8 @@ async function signIn(user: DemoUser): Promise<void> {
           Development sign-in: choose a persona. Each has different permissions. Production uses Microsoft Entra ID SSO.
         </v-alert>
         <v-alert v-if="unavailable" type="error" variant="tonal" class="mb-4">
-          Cannot reach the API or dev sign-in is disabled. Start the API with <code>scripts/run.ps1</code> (Development
-          environment).
+          Cannot reach the API or dev sign-in is disabled. Start the app with <code>scripts/app.ps1 start</code> or the
+          VS Code task "run all" (Development environment).
         </v-alert>
         <v-skeleton-loader v-if="loading" type="list-item-two-line@4" />
         <v-row v-else>

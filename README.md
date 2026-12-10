@@ -25,23 +25,38 @@ seeded demo data.
 ## Quick start — Windows 11
 Prerequisites: .NET 10 SDK, Node.js 22 (22.22.2 or newer), Git, SQL Server Express LocalDB, VS Code with GitHub Copilot.
 Scripts run on the built-in Windows PowerShell 5.1 — PowerShell 7 is not needed. A Node 22 already installed for all
-users is fine; update it to the latest 22.x if `setup.ps1` says it is too old. No Node yet: install the latest v22
-from https://nodejs.org/en/download.
+users is fine; update it to the latest 22.x if `node --version` shows anything older than v22.22.2 (npm only warns).
+No Node yet: install the latest v22 from https://nodejs.org/en/download.
 ```powershell
 winget install Microsoft.DotNet.SDK.10 Git.Git Microsoft.VisualStudioCode
 ```
+Setup, once per machine (one command at a time):
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1 -DisablePush   # tools + packages; makes every git remote fetch-only on this machine
-powershell -ExecutionPolicy Bypass -File .\scripts\run.ps1                  # API http://localhost:5080 (Scalar: /scalar/v1) + UI http://localhost:5173
+node --version                    # must be v22.22.2 or newer
+dotnet tool restore               # local tools (dotnet-ef)
+dotnet restore Meridian.slnx
+npm --prefix client ci
+sqllocaldb info MSSQLLocalDB      # if the instance does not exist yet: sqllocaldb create MSSQLLocalDB -s
+dotnet dev-certs https --trust    # only for the API's https launch profile (port 7080)
+```
+Agents' terminals read PATH from the registry: if `dotnet`, `git`, `node` or `npm` works only in the window you
+installed it from, add its folder to the User PATH and restart VS Code, or agents will report it "not recognized".
+
+Run and check:
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\app.ps1 start            # API http://localhost:5080 (Scalar: /scalar/v1) + UI http://localhost:5173; 'app.ps1 stop' stops it
 powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1               # build, tests, EF model check, client checks → "VERIFY: PASSED"
 ```
 The app uses SQL Server LocalDB (`(localdb)\MSSQLLocalDB`, database `MeridianInsurance`): migrations run on start, demo data is seeded once into an empty database, and data is kept between runs. No script deletes it.
+To work on the code, run the VS Code task **run all** instead (API with `dotnet watch`, UI with Vite, both reloading on save).
 After a fresh clone, run the [after-clone checklist](docs/ai-sdlc/AFTER-CLONE-CHECKLIST.md) before any AI work.
 `-ExecutionPolicy Bypass` lets the scripts run without changing the machine's execution policy.
 Do not chain commands with `&&` in Windows PowerShell 5.1; run them one at a time.
 
 ### On the work computer (nothing leaves the machine)
-- Copy or clone the repo, then run `powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1 -DisablePush` — every remote becomes fetch-only.
+- Copy or clone the repo, run the setup commands above, then make every remote fetch-only:
+  `git remote | ForEach-Object { git remote set-url --push $_ PUSH-DISABLED }` (`git remote -v` then shows
+  `PUSH-DISABLED` as each push URL).
 - The `push-gate` hook stops Copilot from pushing, adding remotes, using the GitHub CLI, publishing or deploying.
 - Verify and app logs live in `.copilot-eval/` and are git-ignored.
 - There is no CI workflow and no PR automation; review happens locally (Stage 5).

@@ -6,7 +6,7 @@ in `.github/`. Keep it under a page. When Claude makes a mistake twice, the corr
 ## Commands
 Windows PowerShell 5.1 (no `pwsh`), one command per line, never chain with `&&`; scripts run as
 `powershell -ExecutionPolicy Bypass -File .\scripts\<name>.ps1`. The app runs on SQL Server LocalDB; tests use in-memory SQLite.
-- Setup: `setup.ps1` · Run: `run.ps1` → UI http://localhost:5173, API http://localhost:5080/scalar/v1
+- Setup: the plain commands in README.md "Quick start" · Run: VS Code task "run all", or `app.ps1 start` → UI http://localhost:5173, API http://localhost:5080/scalar/v1
 - Build: `dotnet build Meridian.slnx` (must finish with "Build succeeded" and 0 warnings)
 - Test: `dotnet test` (must finish with "Test run summary: Passed!")
 - Client (one at a time): `npm --prefix client run typecheck` · `npm --prefix client run lint` (0 warnings) · `npm --prefix client test`
@@ -16,7 +16,8 @@ Windows PowerShell 5.1 (no `pwsh`), one command per line, never chain with `&&`;
   the .NET steps: don't run `dotnet format` or the client checks again before it. Node 22 (22.22.2 or newer) is the
   supported Node.
 - One test class: `dotnet test --project tests/Meridian.UnitTests --filter-class "*PhoneSearchTests"` (seconds, not minutes)
-- App for checks: `app.ps1 start -ResetData` (freshly seeded demo data; returns "APP: READY"), then always `app.ps1 stop`
+- App for checks: `app.ps1 start` (returns "APP: READY"), then always `app.ps1 stop`. It keeps the dev database's
+  data; never drop or reset it. A check creates the records it needs through the API.
 - Migration: `dotnet ef migrations add <Name> -p src/Meridian.Infrastructure -s src/Meridian.Api -o Persistence/Migrations`
 
 ## Conventions

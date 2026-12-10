@@ -17,14 +17,17 @@ git log --oneline -1
 ```
 The last line must show the PowerShell 5.1 commit ("run on Windows PowerShell 5.1 without PowerShell 7") or later.
 
+Run the setup commands from the README's "Quick start" (Node check, `dotnet tool restore`, `dotnet restore`,
+`npm --prefix client ci`, LocalDB, dev certificate), one at a time. Then:
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1 -DisablePush
+git remote | ForEach-Object { git remote set-url --push $_ PUSH-DISABLED }
 powershell -ExecutionPolicy Bypass -File .\scripts\verify.ps1
-powershell -ExecutionPolicy Bypass -File .\scripts\run.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\app.ps1 start
 ```
-- `-DisablePush` makes every remote fetch-only on this machine.
+- The first line makes every remote fetch-only on this machine (`git remote -v` shows `PUSH-DISABLED`).
 - `verify.ps1` must end with `VERIFY: PASSED` — that is your Windows baseline. If it fails, fix that before any AI work.
-- `run.ps1` → open http://localhost:5173 and sign in as each persona once to learn the app. Ctrl+C stops it.
+- `app.ps1 start` returns `APP: READY` → open http://localhost:5173 and sign in as each persona once to learn the app.
+  `app.ps1 stop` stops it. In VS Code, the task "run all" does the same with reload on save.
 
 Open the folder in VS Code, choose **Trust**, install the recommended extensions. Then run the
 [after-clone checklist](AFTER-CLONE-CHECKLIST.md) once.
@@ -149,7 +152,8 @@ with the other model and nothing else changed, then compare the two runs (verify
 
 ### 4.7 Data stays on the machine
 - `.copilot-eval/` holds verify and app logs — git-ignored; never copy it off the machine.
-- Remotes are fetch-only after `-DisablePush`; `push-gate` also blocks agents from adding remotes or using `gh`.
+- Remotes are fetch-only after the `PUSH-DISABLED` step of setup; `push-gate` also blocks agents from adding remotes
+  or using `gh`.
 
 ---
 

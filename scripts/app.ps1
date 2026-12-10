@@ -5,16 +5,16 @@
                   "APP: READY" (exit 0) or "APP: FAILED" (exit 1, app stopped again).
            stop   stops both process trees and anything still listening on 5080/5173 ("APP: STOPPED").
            status prints "APP: RUNNING" or "APP: STOPPED".
-           Use this instead of running run.ps1 as a background/async terminal: a subagent cannot wait for one.
+           Use this instead of `dotnet run` or `npm run dev` in a background/async terminal: a subagent cannot wait
+           for one. Developers can also use the VS Code task "run all" (API with dotnet watch, UI with Vite).
            Always pair start with stop, including when a check fails.
-.PARAMETER ResetData  With start: drop the LocalDB development database first, so the API migrates it and seeds the
-                      demo data again. Every check then starts from the same seeded claims and policies, however
-                      earlier runs changed them. Deletes everything in that database.
+           The app runs on the existing development database and nothing here drops or resets it: the API applies
+           only pending migrations and seeds the demo data only into an empty database. A check creates the records
+           it needs through the API.
 .EXAMPLE   powershell -ExecutionPolicy Bypass -File .\scripts\app.ps1 start
-.EXAMPLE   powershell -ExecutionPolicy Bypass -File .\scripts\app.ps1 start -ResetData
 .EXAMPLE   powershell -ExecutionPolicy Bypass -File .\scripts\app.ps1 stop
 #>
-param([ValidateSet('start', 'stop', 'status')] [string]$Action = 'status', [switch]$ResetData)
+param([ValidateSet('start', 'stop', 'status')] [string]$Action = 'status')
 $ErrorActionPreference = 'Continue'
 Set-Location (Split-Path $PSScriptRoot -Parent)
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
@@ -40,36 +40,6 @@ function Stop-App {
     }
 }
 
-# Drops the database named in the Development connection string (System.Data.SqlClient ships with Windows PowerShell
-# 5.1, so this needs no build and no sqlcmd). The API recreates and reseeds it on start (InitializeOnStartup, SeedDemoData).
-function Reset-Database {
-    $settings = Get-Content 'src\Meridian.Api\appsettings.Development.json' -Raw -Encoding UTF8 | ConvertFrom-Json
-    $builder = New-Object System.Data.SqlClient.SqlConnectionStringBuilder($settings.ConnectionStrings.Meridian)
-    # PowerShell treats a connection string builder as a dictionary: '.InitialCatalog = x' would add an unknown key.
-    # Use the indexer with the real keyword instead.
-    $name = [string]$builder['Initial Catalog']
-    if ($name -eq '' -or $name -eq 'master') {
-        Write-Host "APP: FAILED the Development connection string names no application database to reset ('$name')"
-        return $false
-    }
-    $builder['Initial Catalog'] = 'master'
-    $connection = New-Object System.Data.SqlClient.SqlConnection($builder.ConnectionString)
-    try {
-        $connection.Open()
-        $command = $connection.CreateCommand()
-        $command.CommandText = "IF DB_ID(@name) IS NOT NULL BEGIN DECLARE @sql nvarchar(max) = N'ALTER DATABASE ' + QUOTENAME(@name) + N' SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE ' + QUOTENAME(@name) + N';'; EXEC sp_executesql @sql; END"
-        $null = $command.Parameters.AddWithValue('@name', $name)
-        $null = $command.ExecuteNonQuery()
-        Write-Host "Database $name dropped; the API recreates it with the demo data."
-        return $true
-    }
-    catch {
-        Write-Host "APP: FAILED could not reset database ${name}: $($_.Exception.Message)"
-        return $false
-    }
-    finally { $connection.Dispose() }
-}
-
 switch ($Action) {
     'status' {
         if ((Test-Url 'http://localhost:5080/health/ready') -and (Test-Url 'http://localhost:5173')) { Write-Host 'APP: RUNNING' } else { Write-Host 'APP: STOPPED' }
@@ -82,7 +52,6 @@ switch ($Action) {
     }
     'start' {
         Stop-App   # never reuse a half-dead instance from an earlier session
-        if ($ResetData -and -not (Reset-Database)) { exit 1 }
         $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
         $env:ASPNETCORE_ENVIRONMENT = 'Development'
         $env:ASPNETCORE_URLS = 'http://localhost:5080'

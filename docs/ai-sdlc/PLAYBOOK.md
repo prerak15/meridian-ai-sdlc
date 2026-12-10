@@ -84,7 +84,8 @@ prompt for each stage, and the exact acceptance lines, are in [STAGE-PROMPTS.md]
    the code. On `fix/*` branches the `protect-tests` hook blocks edits to existing tests.
 3. **UI work:** Claude uses the Playwright browser (MCP) to open the screen, compare, adjust — two or three rounds.
 4. Run the **`verifier`** subagent: fresh context, runs `verify` in the foreground, starts the app with
-   `scripts/app.ps1 start -ResetData` (fresh demo data; returns by itself) and always stops it with `app.ps1 stop`,
+   `scripts/app.ps1 start` (keeps the dev data; returns by itself), creates the records its checks need through the
+   API, and always stops it with `app.ps1 stop`,
    reports mismatches with plan.md, fixes nothing, and ends with `VERDICT: PASS|FAIL|BLOCKED`. A reply without a
    verdict is rejected by `verdict-gate`; if it still comes back without one, the main agent runs `verify` itself
    instead of reporting status.
@@ -122,12 +123,13 @@ decision.
 | 11 | Reviews via the managed Code Review service / claude-code-action on PRs, `@claude` fix loop, babysit-PR command | Excluded by scope (local review only) | `reviewer` subagent locally |
 
 ## Windows machine baseline (lessons from FEAT-03)
-- Run `powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1 -Utf8Profile` once: it checks that `dotnet`, `git`,
-  `node` and `npm.cmd` are on the persisted PATH (agents' terminals read PATH from the registry) and makes new
-  PowerShell windows write UTF-8, so `>` no longer produces UTF-16 files the agent cannot read.
+- Put `dotnet`, `git`, `node` and `npm.cmd` on the User or System PATH, not only one window's: agents' terminals read
+  PATH from the registry, and a tool missing there shows up as "not recognized" mid-run. Check in a new VS Code
+  terminal. Agents never redirect with `>`/`*>` (UTF-16 on Windows PowerShell 5.1); the scripts write UTF-8 logs.
 - `verify` writes its own UTF-8 log and `.copilot-eval/verify/last.json`; only one run at a time (a second prints
   `VERIFY: BLOCKED`). Agents read the result from that file instead of the terminal.
-- Agents start and stop the app with `scripts/app.ps1 start|stop`, never `run.ps1` in a background terminal.
+- Agents start and stop the app with `scripts/app.ps1 start|stop`, never `dotnet run`, `npm run dev` or a VS Code
+  task in a background terminal.
 
 ## Keeping a session fast
 **Rule:** a speed-up may only skip work that is provably redundant (same commit, no file changed since). None of the
